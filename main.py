@@ -110,7 +110,7 @@ def main(run_yosys=True):
             "hierarchy -auto-top",
             'tee -o "gate_stats.txt" stat',
             "proc -noopt",
-            "memory_collect",
+            "memory_map",
             f'write_json {netlist_json.as_posix()}'
         ]
 
@@ -200,7 +200,29 @@ def main(run_yosys=True):
     signal_name = "a"
     direction = "forward"
     netlist_json = NetlistJsonParser.from_file(netlist_json_path = netlist_json)
-    graph = netlist_json.start(module_name=module,signal_name=signal_name,direction=direction)
+    matches = netlist_json.find_modules(
+        module_name=module,
+        signal_name=signal_name,
+        file_path="C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/adder_4bit/rtl/adder4bit.sv",
+    )
+
+    if not matches:
+        raise ValueError(f"No matching module and signal found: {module}.{signal_name}")
+
+    for index, match in enumerate(matches, start=1):
+        print(f"{index}. {match['module']} | {match['file_path']}:{match['line']}")
+
+    if len(matches) == 1:
+        selected_module = matches[0]["module"]
+    else:
+        while True:
+            choice = input(f"Choose module (1-{len(matches)}): ").strip()
+            if choice.isdigit() and 1 <= int(choice) <= len(matches):
+                selected_module = matches[int(choice) - 1]["module"]
+                break
+            print("Invalid selection")
+
+    graph = netlist_json.start(module_name=selected_module,signal_name=signal_name,direction=direction)
 
     step_by_step = False  # False: follow hidden signals to visible endpoints.
     current_signal_id = graph.root_id
@@ -234,12 +256,11 @@ def main(run_yosys=True):
                 if path:
                     paths.append(path)
                 return
-            print(paths)
-            print(connections)
+            
             for edge in connections:
                 next_path = path + [edge]
                 next_signal = graph.model.signals[edge.target]
-                print(next_signal)
+
                 if step_by_step:
                     paths.append(next_path)
                 elif not next_signal.hidden:

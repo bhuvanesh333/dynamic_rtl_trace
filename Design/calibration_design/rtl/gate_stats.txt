@@ -1,0 +1,214 @@
+
+3. Printing statistics.
+
+=== engine_register$calibration_top.reg_top.eng_reg ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       83 wires
+      891 wire bits
+       38 public wires
+      508 public wire bits
+       16 ports
+      251 port bits
+        4 processes
+       67 cells
+       10   $aldff
+        2   $and
+       21   $buf
+        5   $eq
+        6   $logic_and
+        9   $logic_not
+        6   $mux
+        8   $or
+
+=== interrupt_register$calibration_top.reg_top.intr_reg ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      126 wires
+     1461 wire bits
+       44 public wires
+      700 public wire bits
+       19 ports
+      347 port bits
+        9 processes
+      109 cells
+       13   $aldff
+        5   $and
+       24   $buf
+        6   $eq
+       17   $logic_and
+       23   $logic_not
+        6   $mux
+        4   $not
+       11   $or
+
+=== initialization_register$calibration_top.reg_top.init_reg ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      111 wires
+     1264 wire bits
+       53 public wires
+      682 public wire bits
+       23 ports
+      293 port bits
+        4 processes
+       88 cells
+       13   $aldff
+        2   $and
+       32   $buf
+        8   $eq
+        7   $logic_and
+       10   $logic_not
+        6   $mux
+       10   $or
+
+=== interrupt_controller$calibration_top.intr_ctrl ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       31 wires
+      744 wire bits
+       20 public wires
+      485 public wire bits
+       18 ports
+      421 port bits
+       21 cells
+        3   $and
+       10   $buf
+        3   $not
+        2   $or
+        3   $reduce_or
+
+=== prbs_engine$calibration_top.prbs_eng ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      112 wires
+     1203 wire bits
+       28 public wires
+      496 public wire bits
+       11 ports
+      228 port bits
+        8 processes
+       94 cells
+       35   $add
+        5   $aldff
+       15   $buf
+        2   $eq
+        1   $ge
+        6   $logic_and
+       12   $logic_not
+        1   $lt
+        2   $mux
+        3   $reduce_or
+        1   $sub
+       11   $xor
+
+=== udp_tx_controller$calibration_top.udp_ctrl ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       50 wires
+      557 wire bits
+       23 public wires
+      339 public wire bits
+       16 ports
+      237 port bits
+        4 processes
+       32 cells
+        2   $add
+        2   $aldff
+       10   $buf
+        6   $eq
+        3   $logic_and
+        7   $logic_not
+        2   $mux
+
+=== register_top$calibration_top.reg_top ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       96 wires
+      924 wire bits
+       54 public wires
+      820 public wire bits
+       36 ports
+      709 port bits
+       54 cells
+       12   $buf
+        9   $ge
+        9   $le
+        9   $logic_and
+        9   $mux
+        6   $or
+        3 submodules
+        1   engine_register$calibration_top.reg_top.eng_reg
+        1   initialization_register$calibration_top.reg_top.init_reg
+        1   interrupt_register$calibration_top.reg_top.intr_reg
+
+=== calibration_top ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       50 wires
+      971 wire bits
+       50 public wires
+      971 public wire bits
+       22 ports
+      257 port bits
+        4 submodules
+        1   interrupt_controller$calibration_top.intr_ctrl
+        1   prbs_engine$calibration_top.prbs_eng
+        1   register_top$calibration_top.reg_top
+        1   udp_tx_controller$calibration_top.udp_ctrl
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+      465 calibration_top
+       21 interrupt_controller$calibration_top.intr_ctrl
+       94 prbs_engine$calibration_top.prbs_eng
+       54 register_top$calibration_top.reg_top
+       67   engine_register$calibration_top.reg_top.eng_reg
+       88   initialization_register$calibration_top.reg_top.init_reg
+      109   interrupt_register$calibration_top.reg_top.intr_reg
+       32 udp_tx_controller$calibration_top.udp_ctrl
+
+        +----------Count including submodules.
+        | 
+      659 wires
+     8015 wire bits
+      310 public wires
+     5001 public wire bits
+      161 ports
+     2743 port bits
+        - memories
+        - memory bits
+       29 processes
+      465 cells
+       37   $add
+       43   $aldff
+       12   $and
+      124   $buf
+       27   $eq
+       10   $ge
+        9   $le
+       48   $logic_and
+       61   $logic_not
+        1   $lt
+       31   $mux
+        7   $not
+       37   $or
+        6   $reduce_or
+        1   $sub
+       11   $xor
+        4 submodules
+        1   interrupt_controller$calibration_top.intr_ctrl
+        1   prbs_engine$calibration_top.prbs_eng
+        1   register_top$calibration_top.reg_top
+        1   udp_tx_controller$calibration_top.udp_ctrl
+

@@ -1,6 +1,7 @@
 
 import json
 from pathlib import Path
+import re
 from rtl_netlist.bfs_graph import BFSGraph
 from rtl_netlist.models import Cell, CellPin, Signal
 
@@ -207,6 +208,60 @@ class NetlistJsonParser:
                     
         bfs.expanded.add(key)
 
+    def find_modules(self, module_name, signal_name, file_path):
+
+        def normalize_path(value):
+            # Normalize Windows separators without changing path case.
+            return str(value).replace("\\", "/").rstrip("/")
+
+        requested_path = normalize_path(file_path)
+        matches = []
+
+        for netlist_name, module in self.modules.items():
+            # Matches the naming convention in your current read_slang output.
+            
+            rtl_name = netlist_name.split("$", 1)[0]
+            if rtl_name != module_name:
+                continue
+
+            if signal_name not in module.get("netnames", {}):
+                continue
+
+            source = module.get("attributes", {}).get("src", "")
+
+            # Examples: register_top.sv:20.8 or C:/rtl/register_top.sv:20.8-80.1
+            location = re.match(r"^(.*):(\d+)\.(\d+)(?:-.*)?$", source)
+            if not location:
+                continue
+
+            source_path = normalize_path(location.group(1))
+
+            # A relative source path can match the end of the supplied full path.
+            is_absolute = (
+                source_path.startswith("/")
+                or re.match(r"^[A-Za-z]:/", source_path) is not None
+            )
+            if is_absolute:
+                path_matches = requested_path == source_path
+            else:
+                path_matches = (
+                    requested_path == source_path
+                    or requested_path.endswith("/" + source_path)
+                )
+
+            if not path_matches:
+                continue
+
+            matches.append({
+                "module": netlist_name,
+                "signal": signal_name,
+                "file_path": source_path,
+                "line": int(location.group(2)),
+                "requested_file_path": requested_path,
+            })
+
+        return matches
+    
     @staticmethod
     def _load_json(path : str | Path) -> dict:
         try:
