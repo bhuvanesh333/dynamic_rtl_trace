@@ -1,0 +1,17 @@
+
+3. Printing statistics.
+
+=== alu_unit ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        5 wires
+       20 wire bits
+        4 public wires
+       16 public wire bits
+        4 ports
+       16 port bits
+        3 cells
+        1   $and
+        2   $buf
+

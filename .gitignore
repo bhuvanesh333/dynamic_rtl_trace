@@ -1,0 +1,36 @@
+# Python environments and caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Runtime logs
+logs/
+*.log
+
+# Generated synthesis and simulation artifacts
+yosys_file/
+*.vcd
+*.fst
+*.wlf
+*.vvp
+/Design/calibration_design/sim/work/
+/Design/calibration_design/sim/transcript
+/testing/cell_gate_output/
+
+# Downloaded local tools
+/testing/tools/
+
+# Local secrets and editor/OS temporary files
+.env
+.env.*
+!.env.example
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
