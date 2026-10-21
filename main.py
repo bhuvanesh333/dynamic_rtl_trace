@@ -196,10 +196,12 @@ def main(run_yosys=True):
     # Step 4: netlist.json (netlist) parsing
     # --------------------------------------------------
     
-    module = "alu_unit"
-    signal_name = "a"
-    direction = "forward"
+    module = "abc"
+    signal_name = "z1"
+    bit_index = None  # RTL bit index; None traces the whole signal.
+    direction = "backward"
     netlist_json = NetlistJsonParser.from_file(netlist_json_path = netlist_json)
+    netlist_json.build_module_hierarchy()
     matches = netlist_json.find_modules(
         module_name=module,
         signal_name=signal_name,
@@ -210,19 +212,20 @@ def main(run_yosys=True):
         raise ValueError(f"No matching module and signal found: {module}.{signal_name}")
 
     for index, match in enumerate(matches, start=1):
-        print(f"{index}. {match['module']} | {match['file_path']}:{match['line']}")
+        print(f"{index}. {match['instance_path']} ({match['module']}) | {match['file_path']}:{match['line']}")
 
     if len(matches) == 1:
-        selected_module = matches[0]["module"]
+        selected_module = matches[0]["instance_path"]
     else:
         while True:
             choice = input(f"Choose module (1-{len(matches)}): ").strip()
             if choice.isdigit() and 1 <= int(choice) <= len(matches):
-                selected_module = matches[int(choice) - 1]["module"]
+                selected_module = matches[int(choice) - 1]["instance_path"]
                 break
             print("Invalid selection")
 
-    graph = netlist_json.start(module_name=selected_module,signal_name=signal_name,direction=direction)
+    graph = netlist_json.start(module_name=selected_module, signal_name=signal_name,
+                              direction=direction, bit_index=bit_index)
 
     step_by_step = False  # False: follow hidden signals to visible endpoints.
     current_signal_id = graph.root_id
@@ -243,6 +246,7 @@ def main(run_yosys=True):
                 signal_name=signal.name,
                 bfs=graph,
                 direction=direction,
+                signal_id=signal_id,
             )
 
             connections = []

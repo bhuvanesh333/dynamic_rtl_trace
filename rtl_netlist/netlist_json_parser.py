@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import re
 from rtl_netlist.bfs_graph import BFSGraph
-from rtl_netlist.models import Cell, CellPin, Signal
+from rtl_netlist.models import Cell, CellPin, HierarchyModel, ModuleInstance, Signal
 
 
 LATCH_CELL_TYPES = {
@@ -38,37 +38,52 @@ class NetlistJsonParser:
 
     def __init__(self,netlist_data : dict):
         self.modules:dict = netlist_data.get("modules",{})
-        self.instances = {}
-        self.parents = {}
+        self.hierarchy = HierarchyModel()
+
+    def _resolve_instance(self, name):
+        if not self.hierarchy.instances:
+            self.build_module_hierarchy()
+        if name in self.hierarchy.instances:
+            return name
+        matches = [path for path, instance in self.hierarchy.instances.items()
+                   if instance.module_type == name or instance.rtl_module_name == name]
+        if len(matches) == 1:
+            return matches[0]
+        if matches:
+            raise ValueError(f"Multiple instances for '{name}'; choose an instance path: {matches}")
+        raise ValueError(f"Module instance not found: {name}")
 
     @classmethod
     def from_file(cls, netlist_json_path : Path | str) -> "NetlistJsonParser":
         netlist_data = cls._load_json(path = netlist_json_path)
         return cls(netlist_data=netlist_data)
 
-    def start(self, module_name, signal_name, direction) -> BFSGraph:
+    def start(self, module_name, signal_name, direction, bit_index=None) -> BFSGraph:
         if direction not in {"forward", "backward"}:
             raise ValueError("Direction must be 'forward' or 'backward'")
 
-        self.instances.setdefault(module_name, module_name)
-        root_signal = self.search_signal(module_name, signal_name)
+        module_name = self._resolve_instance(module_name)
+        root_signal = self.search_signal(module_name, signal_name, bit_index=bit_index)
         bfs = BFSGraph(root_signal)
 
         # Expand the root, then follow hidden signals to visible endpoints.
         while bfs.queue:
             current_id = bfs.queue.popleft()
             current_signal = bfs.model.signals[current_id]
-            self.expand_signal(current_signal.hierarchy, current_signal.name, bfs, direction)
+            self.expand_signal(current_signal.hierarchy, current_signal.name, bfs, direction,
+                               signal_id=current_id)
 
         return bfs
 
-    def search_signal(self, module_name: str, signal_name: str) -> Signal:
-        module_type = self.instances.get(module_name, module_name)
+    def search_signal(self, module_name: str, signal_name: str,
+                      bit_index=None, bit_ids=None) -> Signal:
+        module_name = self._resolve_instance(module_name)
+        module_type = self.hierarchy.instances[module_name].module_type
         
         if module_type not in self.modules:
             raise ValueError(f"Module not found: {module_name}")
 
-        module = self.modules[self.instances.get(module_name, module_name)]
+        module = self.modules[module_type]
         netnames = module.get("netnames", {})          
 
         if signal_name not in netnames:
@@ -79,6 +94,22 @@ class NetlistJsonParser:
         signal_id = f"{module_name}.{signal_name}"
 
         signal_data = netnames[signal_name]
+        bits = signal_data.get("bits", [])
+        offset = signal_data.get("offset", 0)
+        indices = [offset + (len(bits) - 1 - pos if signal_data.get("upto", 0) else pos)
+                   for pos in range(len(bits))]
+        selected = list(range(len(bits)))
+        if bit_index is not None:
+            if bit_index not in indices:
+                raise ValueError(f"Bit {bit_index} outside signal '{signal_id}': {indices}")
+            selected = [indices.index(bit_index)]
+        elif bit_ids is not None:
+            selected = [pos for pos, bit in enumerate(bits)
+                        if isinstance(bit, int) and bit in bit_ids]
+        if not selected:
+            raise ValueError(f"No selected bits in signal '{signal_id}'")
+        if bit_index is not None or bit_ids is not None:
+            signal_id += "[" + ",".join(str(indices[pos]) for pos in selected) + "]"
         port_data = module.get("ports", {}).get(signal_name, {})
 
         signal = Signal(
@@ -91,37 +122,46 @@ class NetlistJsonParser:
                 f"{module_name}:bit:{bit}"
                 if isinstance(bit, int)
                 else f"{module_name}:const:{bit}"
-                for bit in signal_data.get("bits", [])
+                for bit in (bits[pos] for pos in selected)
             ],
             hidden=signal_data.get("hide_name", 0) == 1,
+            bit_indices=[indices[pos] for pos in selected],
         )
 
         return signal
 
-   
-    def expand_signal(self, module_name, signal_name, bfs : BFSGraph, direction):
-        current = bfs.model.signals[f"{module_name}.{signal_name}"]
+    
+    def expand_signal(self, module_name, signal_name, bfs : BFSGraph, direction,
+                      signal_id=None):
+        module_name = self._resolve_instance(module_name)
+        current = bfs.model.signals[signal_id or f"{module_name}.{signal_name}"]
         key = (current.id, direction)
         if key in bfs.expanded:
             return
 
-        module = self.modules[self.instances.get(module_name, module_name)]
+        current_instance = self.hierarchy.instances[module_name]
+        module = self.modules[current_instance.module_type]
 
         # Constants are values, not shared wires.
-        current_bits = {
-            bit
-            for bit in {**module.get("ports", {}), **module.get("netnames", {})}[signal_name]["bits"]
-            if isinstance(bit, int)
-        }
+        prefix = f"{module_name}:bit:"
+        current_bits = {int(bit[len(prefix):]) for bit in current.bit_keys
+                        if bit.startswith(prefix)}
+        # Keep the old whole-signal behavior unless this branch selects bits.
+        bit_selected = current.id != f"{module_name}.{signal_name}"
+
+        def next_signal(path, name, bits):
+            return self.search_signal(path, name, bit_ids=bits if bit_selected else None)
 
         entry_direction = "input" if direction == "forward" else "output"
         exit_direction = "output" if direction == "forward" else "input"
 
         # A child output (or input in reverse) crosses back to its parent.
-        if module_name in self.parents:
-            parent_path, instance_name, boundary_cell = self.parents[module_name]
-            parent_module = self.modules[self.instances[parent_path]]
+        if current_instance.parent_id is not None:
+            parent_path = current_instance.parent_id
+            instance_name = current_instance.name
+            parent_module = self.modules[self.hierarchy.instances[parent_path].module_type]
             instance = parent_module["cells"][instance_name]
+            boundary_cell = self._get_cell(parent_path, instance_name, instance, bfs)
             for port_name, port in module.get("ports", {}).items():
                 if port.get("direction") not in {exit_direction, "inout"}:
                     continue
@@ -135,7 +175,7 @@ class NetlistJsonParser:
                 }
                 for name, data in {**parent_module.get("ports", {}), **parent_module.get("netnames", {})}.items():
                     if mapped.intersection(data.get("bits", [])):
-                        bfs.add_connection(current.id, self.search_signal(parent_path, name), boundary_cell)
+                        bfs.add_connection(current.id, next_signal(parent_path, name, mapped), boundary_cell)
 
         for cell_name, cell_data in module.get("cells", {}).items():
             pin_directions = cell_data.get("port_directions", {})
@@ -150,43 +190,19 @@ class NetlistJsonParser:
             if not connected:
                 continue
 
-            cell_id = f"{module_name}:cell:{cell_name}"
-
-            # Save this cell even if its opposite pins have no named signal.
-            if cell_id not in bfs.model.cells:
-                bfs.model.cells[cell_id] = Cell(
-                    id=cell_id,
-                    name=cell_name,
-                    cell_type=cell_data["type"],
-                    hierarchy=module_name,
-                    pins={
-                        pin_name: CellPin(
-                            id=f"{cell_id}:pin:{pin_name}",
-                            name=pin_name,
-                            direction=pin_directions[pin_name],
-                            bit_keys=[
-                                f"{module_name}:bit:{bit}"
-                                if isinstance(bit, int)
-                                else f"{module_name}:const:{bit}"
-                                for bit in pin_bits
-                            ],
-                        )
-                        for pin_name, pin_bits in connections.items()
-                    },
-                    is_sequential=cell_data["type"] in SEQUENTIAL_CELL_TYPES,
-                    is_transparent=cell_data["type"] in TRANSPARENT_CELL_TYPES,
-                    is_submodule=cell_data["type"] in self.modules,
-                )
-
-            cell = bfs.model.cells[cell_id]
+            cell = self._get_cell(module_name, cell_name, cell_data, bfs)
 
             if cell.is_submodule:
                 child_path = f"{module_name}.{cell_name}"
-                self.instances[child_path] = cell.cell_type
-                self.parents[child_path] = (module_name, cell_name, cell)
+                child_instance = self.hierarchy.instances[child_path]
                 for pin_name, pin_bits in connections.items():
                     if pin_directions.get(pin_name) in {entry_direction, "inout"} and current_bits.intersection(pin_bits):
-                        child_signal = self.search_signal(child_path, pin_name)
+                        child_bits = self.modules[child_instance.module_type]["ports"][pin_name]["bits"]
+                        mapped = {child_bit for parent_bit, child_bit in zip(pin_bits, child_bits)
+                                  if parent_bit in current_bits and isinstance(child_bit, int)}
+                        if not mapped:
+                            continue
+                        child_signal = next_signal(child_path, pin_name, mapped)
                         bfs.add_connection(current.id, child_signal, cell)
                 continue
 
@@ -198,17 +214,93 @@ class NetlistJsonParser:
                 if isinstance(bit, int)
             }
 
+            if bit_selected:
+                next_bits = self._dependent_bits(cell.cell_type, connections,
+                                                 pin_directions, current_bits, direction)
+
             for next_name, next_data in module["netnames"].items():
-                if next_name == signal_name:
+                if next_name == signal_name and not bit_selected:
                     continue
 
                 if next_bits.intersection(next_data.get("bits", [])):
-                    next_signal = self.search_signal(module_name, next_name)
-                    bfs.add_connection(current.id, next_signal, cell)
+                    target = next_signal(module_name, next_name, next_bits)
+                    if target.id != current.id:
+                        bfs.add_connection(current.id, target, cell)
                     
         bfs.expanded.add(key)
 
+
+    def _get_cell(self, module_name, cell_name, cell_data, bfs):
+        pin_directions = cell_data.get("port_directions", {})
+        connections = cell_data.get("connections", {})
+        cell_id = f"{module_name}:cell:{cell_name}"
+
+        # Save this cell even if its opposite pins have no named signal.
+        if cell_id not in bfs.model.cells:
+            bfs.model.cells[cell_id] = Cell(
+                id=cell_id,
+                name=cell_name,
+                cell_type=cell_data["type"],
+                hierarchy=module_name,
+                pins={
+                    pin_name: CellPin(
+                        id=f"{cell_id}:pin:{pin_name}",
+                        name=pin_name,
+                        direction=pin_directions[pin_name],
+                        bit_keys=[
+                            f"{module_name}:bit:{bit}"
+                            if isinstance(bit, int)
+                            else f"{module_name}:const:{bit}"
+                            for bit in pin_bits
+                        ],
+                    )
+                    for pin_name, pin_bits in connections.items()
+                },
+                is_sequential=cell_data["type"] in SEQUENTIAL_CELL_TYPES,
+                is_transparent=cell_data["type"] in TRANSPARENT_CELL_TYPES,
+                is_submodule=cell_data["type"] in self.modules,
+            )
+
+        return bfs.model.cells[cell_id]
+
+    @staticmethod
+    def _dependent_bits(cell_type, connections, pin_directions, current_bits, direction):
+        """Exact lane mapping for supported equal-width cells; otherwise over-approximate.
+
+        This is structural dependency, not value-dependent simulation.
+        """
+        entry = "input" if direction == "forward" else "output"
+        exit_direction = "output" if direction == "forward" else "input"
+        lane_pins = {
+            "$and": {"A", "B", "Y"}, "$or": {"A", "B", "Y"},
+            "$xor": {"A", "B", "Y"}, "$xnor": {"A", "B", "Y"},
+            "$not": {"A", "Y"}, "$buf": {"A", "Y"},
+            "$pos": {"A", "Y"}, "$_BUF_": {"A", "Y"},
+            "$mux": {"A", "B", "Y"},
+        }.get(cell_type, set())
+        if cell_type in SEQUENTIAL_CELL_TYPES:
+            lane_pins = {"D", "Q"}
+        equal_width = bool(lane_pins) and len({len(connections[p]) for p in lane_pins
+                                              if p in connections}) == 1
+        result = set()
+        for source_pin, source_bits in connections.items():
+            if pin_directions.get(source_pin) not in {entry, "inout"}:
+                continue
+            positions = [pos for pos, bit in enumerate(source_bits) if bit in current_bits]
+            if not positions:
+                continue
+            for target_pin, target_bits in connections.items():
+                if pin_directions.get(target_pin) not in {exit_direction, "inout"}:
+                    continue
+                if equal_width and source_pin in lane_pins and target_pin in lane_pins:
+                    result.update(target_bits[pos] for pos in positions)
+                else:
+                    result.update(target_bits)
+        return {bit for bit in result if isinstance(bit, int)}
+
     def find_modules(self, module_name, signal_name, file_path):
+        if not self.hierarchy.instances:
+            self.build_module_hierarchy()
 
         def normalize_path(value):
             # Normalize Windows separators without changing path case.
@@ -252,15 +344,91 @@ class NetlistJsonParser:
             if not path_matches:
                 continue
 
-            matches.append({
-                "module": netlist_name,
-                "signal": signal_name,
-                "file_path": source_path,
-                "line": int(location.group(2)),
-                "requested_file_path": requested_path,
-            })
+            for path, instance in self.hierarchy.instances.items():
+                if instance.module_type == netlist_name:
+                    matches.append({
+                        "module": netlist_name,
+                        "instance_path": path,
+                        "signal": signal_name,
+                        "file_path": source_path,
+                        "line": int(location.group(2)),
+                        "requested_file_path": requested_path,
+                    })
 
         return matches
+
+    def build_module_hierarchy(self) -> HierarchyModel:
+        """Index module instances without reading ports or signal connectivity.
+
+        The JSON is already loaded by from_file(); this method only examines
+        module attributes and cell names/types and stores the result on self.
+        """
+        hierarchy = HierarchyModel()
+        children_by_type = {}
+        referenced_types = set()
+
+        for module_type, module in self.modules.items():
+            children = [
+                (name, cell["type"])
+                for name, cell in module.get("cells", {}).items()
+                if cell.get("type") in self.modules
+            ]
+            children_by_type[module_type] = children
+            referenced_types.update(child_type for _, child_type in children)
+
+        # Prefer explicit Yosys top attributes; otherwise use unreferenced modules.
+        top_types = [
+            name for name, module in self.modules.items()
+            if str(module.get("attributes", {}).get("top", "0")).strip("0") == "1"
+        ]
+        if not top_types:
+            top_types = [name for name in self.modules if name not in referenced_types]
+        if self.modules and not top_types:
+            raise ValueError("No hierarchy root found; module references may be cyclic")
+
+        pending = [(name, name, name, None, frozenset()) for name in top_types]
+        while pending:
+            instance_id, name, module_type, parent_id, ancestors = pending.pop()
+            if module_type in ancestors:
+                raise ValueError(f"Recursive module hierarchy at {instance_id}")
+            if instance_id in hierarchy.instances:
+                raise ValueError(f"Duplicate hierarchy path: {instance_id}")
+
+            attributes = self.modules[module_type].get("attributes", {})
+            # Prefer preserved RTL metadata. The fallback supports the supplied
+            # read_slang naming convention: abc$alu_unit.h_abc_1 -> abc.
+            rtl_name = attributes.get("hdlname") or module_type
+            if "hdlname" not in attributes and not module_type.startswith("$"):
+                rtl_name = module_type.split("$", 1)[0]
+
+            # Match the line suffix rather than splitting at ':' (Windows drives).
+            source = attributes.get("src", "")
+            source_match = re.match(r"^(.*?):(\d+)(?:\.\d+)?(?:-.*)?$", source)
+            source_file = source_match.group(1) if source_match else source or None
+            children = children_by_type[module_type]
+            instance = ModuleInstance(
+                id=instance_id,
+                name=name,
+                module_type=module_type,
+                rtl_module_name=rtl_name,
+                source_file=source_file,
+                source_line=int(source_match.group(2)) if source_match else None,
+                parent_id=parent_id,
+                child_ids=[f"{instance_id}.{child_name}" for child_name, _ in children],
+            )
+            hierarchy.instances[instance_id] = instance
+            hierarchy.instances_by_rtl_name.setdefault(rtl_name, []).append(instance_id)
+            if parent_id is None:
+                hierarchy.top_ids.append(instance_id)
+
+            for child_name, child_type in reversed(children):
+                pending.append((
+                    f"{instance_id}.{child_name}", child_name, child_type,
+                    instance_id, ancestors | {module_type},
+                ))
+
+        self.hierarchy = hierarchy
+        return self.hierarchy
     
     @staticmethod
     def _load_json(path : str | Path) -> dict:
