@@ -37,6 +37,7 @@ module alu_unit (
 );
 
     abc h_abc_1(.a1(a),.b1(b),.z1(z));
+    abc h_abc_2(.a1(a),.b1(b),.z1(z));
 
 endmodule
 

@@ -46,12 +46,12 @@ def main(run_yosys=True):
     # Check paths
     if not rtl_folder.exists():
         raise FileNotFoundError(f"RTL folder not found: {rtl_folder}")
-    
+
     if run_yosys and not yosys_exe_path.exists():
         raise FileNotFoundError(f"Yosys executable not found: {yosys_exe_path}")
-    
+
     if run_yosys:
-        
+
         yosys_output_dir.mkdir(parents=True, exist_ok=True)
 
         # Find all SystemVerilog files
@@ -83,7 +83,7 @@ def main(run_yosys=True):
                 file.parent.resolve()
                 for file in rtl_folder.rglob(pattern)
             )
-        
+
         lines = [
             *[
                 f'-I "{folder.as_posix()}"'
@@ -136,7 +136,7 @@ def main(run_yosys=True):
         #     f"write_json -selected {netlist_json.as_posix()}"
         # ]
 
-        
+
         with open(netlist_ys, "w") as f:
             f.write("\n".join(lines))
 
@@ -195,139 +195,139 @@ def main(run_yosys=True):
     # --------------------------------------------------
     # Step 4: netlist.json (netlist) parsing
     # --------------------------------------------------
-    
+
     module = "abc"
     signal_name = "z1"
-    bit_index = None  # RTL bit index; None traces the whole signal.
+    bit_index = 0  # RTL bit index; None traces the whole signal.
+    bit_range = None  # Example: (3, 0); set bit_index=None to select a range.
     direction = "backward"
-    netlist_json = NetlistJsonParser.from_file(netlist_json_path = netlist_json)
-    netlist_json.build_module_hierarchy()
-    matches = netlist_json.find_modules(
-        module_name=module,
-        signal_name=signal_name,
-        file_path="C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/adder_4bit/rtl/adder4bit.sv",
-    )
+    with NetlistJsonParser.from_file(netlist_json_path=netlist_json) as netlist_json:
+        netlist_json.build_module_hierarchy()
+        matches = netlist_json.find_modules(
+            module_name=module,
+            signal_name=signal_name,
+            file_path="C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/adder_4bit/rtl/adder4bit.sv",
+        )
 
-    if not matches:
-        raise ValueError(f"No matching module and signal found: {module}.{signal_name}")
+        if not matches:
+            raise ValueError(f"No matching module and signal found: {module}.{signal_name}")
 
-    for index, match in enumerate(matches, start=1):
-        print(f"{index}. {match['instance_path']} ({match['module']}) | {match['file_path']}:{match['line']}")
+        for index, match in enumerate(matches, start=1):
+            print(f"{index}. {match['instance_path']} ({match['module']}) | {match['file_path']}:{match['line']}")
 
-    if len(matches) == 1:
-        selected_module = matches[0]["instance_path"]
-    else:
+        if len(matches) == 1:
+            selected_instance = matches[0]["instance_path"]
+        else:
+            while True:
+                choice = input(f"Choose module (1-{len(matches)}): ").strip()
+                if choice.isdigit() and 1 <= int(choice) <= len(matches):
+                    selected_instance = matches[int(choice) - 1]["instance_path"]
+                    break
+                print("Invalid selection")
+
+        graph = netlist_json.start(instance_name=selected_instance, signal_name=signal_name,
+                                  direction=direction, bit_index=bit_index, bit_range=bit_range)
+
+        step_by_step = False  # False: follow hidden signals to visible endpoints.
+        current_signal_id = graph.root_id
+        history = []
+
+        def get_edge_order(edge):
+            return edge.target, edge.through_cell or ""
+
+        def get_connection_paths(source_id):
+            paths = []
+
+            def follow_signal(signal_id, path, visited):
+                signal = graph.model.signals[signal_id]
+
+                # Already expanded signals reuse their stored connections.
+                netlist_json.expand_signal(
+                    instance_name=signal.hierarchy,
+                    signal_name=signal.name,
+                    bfs=graph,
+                    direction=direction,
+                    signal_id=signal_id,
+                )
+
+                connections = []
+                for edge in graph.edges:
+                    if edge.source == signal_id:
+                        connections.append(edge)
+                connections.sort(key=get_edge_order)
+
+                # Keep a path even when a hidden signal has no next connection.
+                if not connections:
+                    if path:
+                        paths.append(path)
+                    return
+
+                for edge in connections:
+                    next_path = path + [edge]
+                    next_signal = graph.model.signals[edge.target]
+
+                    if step_by_step:
+                        paths.append(next_path)
+                    elif not next_signal.hidden:
+                        paths.append(next_path)
+                    elif edge.target in visited:
+                        # Stop when this path comes back to a visited signal.
+                        paths.append(next_path)
+                    else:
+                        # Follow hidden signals until a visible signal is reached.
+                        next_visited = visited + [edge.target]
+                        follow_signal(edge.target, next_path, next_visited)
+
+            follow_signal(source_id, [], [source_id])
+            return paths
+
         while True:
-            choice = input(f"Choose module (1-{len(matches)}): ").strip()
-            if choice.isdigit() and 1 <= int(choice) <= len(matches):
-                selected_module = matches[int(choice) - 1]["instance_path"]
+            paths = get_connection_paths(current_signal_id)
+            logger.info("Current signal: %s", current_signal_id)
+
+            # Display each path and remember its endpoint for user selection.
+            endpoints = []
+            option_number = 1
+
+            for path in paths:
+                connection = path[0].source
+                for edge in path:
+                    connection += f" -> [{edge.through_cell}] -> {edge.target}"
+
+                logger.info("%d. %s", option_number, connection)
+                last_edge = path[-1]
+                endpoints.append(last_edge.target)
+                option_number += 1
+
+            if not paths:
+                logger.info("End of this branch")
+
+            choice = input(
+                "Choose connection, b to go back, q to stop: "
+            ).strip().lower()
+
+            if choice == "q":
                 break
-            print("Invalid selection")
 
-    graph = netlist_json.start(module_name=selected_module, signal_name=signal_name,
-                              direction=direction, bit_index=bit_index)
-
-    step_by_step = False  # False: follow hidden signals to visible endpoints.
-    current_signal_id = graph.root_id
-    history = []
-
-    def get_edge_order(edge):
-        return edge.target, edge.through_cell or ""
-
-    def get_connection_paths(source_id):
-        paths = []
-
-        def follow_signal(signal_id, path, visited):
-            signal = graph.model.signals[signal_id]
-
-            # Already expanded signals reuse their stored connections.
-            netlist_json.expand_signal(
-                module_name=signal.hierarchy,
-                signal_name=signal.name,
-                bfs=graph,
-                direction=direction,
-                signal_id=signal_id,
-            )
-
-            connections = []
-            for edge in graph.edges:
-                if edge.source == signal_id:
-                    connections.append(edge)
-            connections.sort(key=get_edge_order)
-
-            # Keep a path even when a hidden signal has no next connection.
-            if not connections:
-                if path:
-                    paths.append(path)
-                return
-            
-            for edge in connections:
-                next_path = path + [edge]
-                next_signal = graph.model.signals[edge.target]
-
-                if step_by_step:
-                    paths.append(next_path)
-                elif not next_signal.hidden:
-                    paths.append(next_path)
-                elif edge.target in visited:
-                    # Stop when this path comes back to a visited signal.
-                    paths.append(next_path)
+            if choice == "b":
+                if history:
+                    current_signal_id = history.pop()
                 else:
-                    # Follow hidden signals until a visible signal is reached.
-                    next_visited = visited + [edge.target]
-                    follow_signal(edge.target, next_path, next_visited)
+                    logger.info("Already at root")
+                continue
 
-        follow_signal(source_id, [], [source_id])
-        return paths
+            if not choice.isdigit():
+                logger.info("Invalid selection")
+                continue
 
-    while True:
-        paths = get_connection_paths(current_signal_id)
-        logger.info("Current signal: %s", current_signal_id)
+            selected_number = int(choice)
+            if selected_number < 1 or selected_number > len(endpoints):
+                logger.info("Invalid selection")
+                continue
 
-        # Display each path and remember its endpoint for user selection.
-        endpoints = []
-        option_number = 1
-
-        for path in paths:
-            connection = path[0].source
-            for edge in path:
-                connection += f" -> [{edge.through_cell}] -> {edge.target}"
-
-            logger.info("%d. %s", option_number, connection)
-            last_edge = path[-1]
-            endpoints.append(last_edge.target)
-            option_number += 1
-
-        if not paths:
-            logger.info("End of this branch")
-
-        choice = input(
-            "Choose connection, b to go back, q to stop: "
-        ).strip().lower()
-
-        if choice == "q":
-            break
-
-        if choice == "b":
-            if history:
-                current_signal_id = history.pop()
-            else:
-                logger.info("Already at root")
-            continue
-
-        if not choice.isdigit():
-            logger.info("Invalid selection")
-            continue
-
-        selected_number = int(choice)
-        if selected_number < 1 or selected_number > len(endpoints):
-            logger.info("Invalid selection")
-            continue
-
-        history.append(current_signal_id)
-        selected_index = selected_number - 1
-        current_signal_id = endpoints[selected_index]
-
+            history.append(current_signal_id)
+            selected_index = selected_number - 1
+            current_signal_id = endpoints[selected_index]
 
 if __name__ == "__main__":
     setup_logging()

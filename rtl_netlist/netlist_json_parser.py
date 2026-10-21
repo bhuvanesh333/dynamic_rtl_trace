@@ -1,7 +1,7 @@
 
-import json
 from pathlib import Path
 import re
+from collections.abc import Mapping
 from rtl_netlist.bfs_graph import BFSGraph
 from rtl_netlist.models import Cell, CellPin, HierarchyModel, ModuleInstance, Signal
 
@@ -37,33 +37,33 @@ TRANSPARENT_CELL_TYPES = {
 class NetlistJsonParser:
 
     def __init__(self,netlist_data : dict):
-        self.modules:dict = netlist_data.get("modules",{})
+        self.modules: Mapping = netlist_data.get("modules", {})
         self.hierarchy = HierarchyModel()
 
-    def _resolve_instance(self, name):
-        if not self.hierarchy.instances:
-            self.build_module_hierarchy()
-        if name in self.hierarchy.instances:
-            return name
-        matches = [path for path, instance in self.hierarchy.instances.items()
-                   if instance.module_type == name or instance.rtl_module_name == name]
-        if len(matches) == 1:
-            return matches[0]
-        if matches:
-            raise ValueError(f"Multiple instances for '{name}'; choose an instance path: {matches}")
-        raise ValueError(f"Module instance not found: {name}")
-
     @classmethod
-    def from_file(cls, netlist_json_path : Path | str) -> "NetlistJsonParser":
-        netlist_data = cls._load_json(path = netlist_json_path)
-        return cls(netlist_data=netlist_data)
+    def from_file(cls, netlist_json_path: Path | str, cache_size=2) -> "NetlistJsonParser":
+        from rtl_netlist.ijson_loader import IjsonModuleStore
+        return cls({"modules": IjsonModuleStore(netlist_json_path, cache_size=cache_size)})
 
-    def start(self, module_name, signal_name, direction, bit_index=None) -> BFSGraph:
+    def close(self):
+        close = getattr(self.modules, "close", None)
+        if close is not None:
+            close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def start(self, instance_name, signal_name, direction, bit_index=None,
+              bit_range=None) -> BFSGraph:
+        """Trace a full signal, one RTL bit, or an inclusive RTL bit range."""
         if direction not in {"forward", "backward"}:
             raise ValueError("Direction must be 'forward' or 'backward'")
-
-        module_name = self._resolve_instance(module_name)
-        root_signal = self.search_signal(module_name, signal_name, bit_index=bit_index)
+        
+        root_signal = self.search_signal(instance_name, signal_name,
+                                         bit_index=bit_index, bit_range=bit_range)
         bfs = BFSGraph(root_signal)
 
         # Expand the root, then follow hidden signals to visible endpoints.
@@ -75,23 +75,33 @@ class NetlistJsonParser:
 
         return bfs
 
-    def search_signal(self, module_name: str, signal_name: str,
-                      bit_index=None, bit_ids=None) -> Signal:
-        module_name = self._resolve_instance(module_name)
-        module_type = self.hierarchy.instances[module_name].module_type
+    def search_signal(self, instance_name: str, signal_name: str,
+                      bit_index=None, bit_ids=None, bit_range=None) -> Signal:
+        """Find a signal using an exact module instance path."""
+        if sum(value is not None for value in (bit_index, bit_ids, bit_range)) > 1:
+            raise ValueError("Specify only one of bit_index, bit_ids, or bit_range")
+        if bit_range is not None:
+            if (not isinstance(bit_range, (tuple, list)) or len(bit_range) != 2
+                    or any(type(index) is not int for index in bit_range)):
+                raise ValueError("bit_range must contain two integer RTL indices")
+        if not self.hierarchy.instances:
+            self.build_module_hierarchy()
+        if instance_name not in self.hierarchy.instances:
+            raise ValueError(f"Module instance not found: {instance_name}")
+        module_type = self.hierarchy.instances[instance_name].module_type
         
         if module_type not in self.modules:
-            raise ValueError(f"Module not found: {module_name}")
+            raise ValueError(f"Module not found: {instance_name}")
 
         module = self.modules[module_type]
         netnames = module.get("netnames", {})          
 
         if signal_name not in netnames:
             raise ValueError(
-                f"Signal '{signal_name}' not found in module '{module_name}'"
+                f"Signal '{signal_name}' not found in module '{instance_name}'"
             )
 
-        signal_id = f"{module_name}.{signal_name}"
+        signal_id = f"{instance_name}.{signal_name}"
 
         signal_data = netnames[signal_name]
         bits = signal_data.get("bits", [])
@@ -103,25 +113,30 @@ class NetlistJsonParser:
             if bit_index not in indices:
                 raise ValueError(f"Bit {bit_index} outside signal '{signal_id}': {indices}")
             selected = [indices.index(bit_index)]
+        elif bit_range is not None:
+            low, high = sorted(bit_range)
+            if low < offset or high >= offset + len(bits):
+                raise ValueError(f"Range {bit_range} outside signal '{signal_id}': {indices}")
+            selected = [pos for pos, index in enumerate(indices) if low <= index <= high]
         elif bit_ids is not None:
             selected = [pos for pos, bit in enumerate(bits)
                         if isinstance(bit, int) and bit in bit_ids]
         if not selected:
             raise ValueError(f"No selected bits in signal '{signal_id}'")
-        if bit_index is not None or bit_ids is not None:
+        if bit_index is not None or bit_ids is not None or bit_range is not None:
             signal_id += "[" + ",".join(str(indices[pos]) for pos in selected) + "]"
         port_data = module.get("ports", {}).get(signal_name, {})
 
         signal = Signal(
             id=signal_id,
             name=signal_name,
-            hierarchy=module_name,
+            hierarchy=instance_name,
             module_type=module_type,
             direction=port_data.get("direction"),
             bit_keys=[
-                f"{module_name}:bit:{bit}"
+                f"{instance_name}:bit:{bit}"
                 if isinstance(bit, int)
-                else f"{module_name}:const:{bit}"
+                else f"{instance_name}:const:{bit}"
                 for bit in (bits[pos] for pos in selected)
             ],
             hidden=signal_data.get("hide_name", 0) == 1,
@@ -131,23 +146,24 @@ class NetlistJsonParser:
         return signal
 
     
-    def expand_signal(self, module_name, signal_name, bfs : BFSGraph, direction,
+    def expand_signal(self, instance_name, signal_name, bfs : BFSGraph, direction,
                       signal_id=None):
-        module_name = self._resolve_instance(module_name)
-        current = bfs.model.signals[signal_id or f"{module_name}.{signal_name}"]
+        if instance_name not in self.hierarchy.instances:
+            raise ValueError(f"Module instance not found: {instance_name}")
+        current = bfs.model.signals[signal_id or f"{instance_name}.{signal_name}"]
         key = (current.id, direction)
         if key in bfs.expanded:
             return
 
-        current_instance = self.hierarchy.instances[module_name]
+        current_instance = self.hierarchy.instances[instance_name]
         module = self.modules[current_instance.module_type]
 
         # Constants are values, not shared wires.
-        prefix = f"{module_name}:bit:"
+        prefix = f"{instance_name}:bit:"
         current_bits = {int(bit[len(prefix):]) for bit in current.bit_keys
                         if bit.startswith(prefix)}
         # Keep the old whole-signal behavior unless this branch selects bits.
-        bit_selected = current.id != f"{module_name}.{signal_name}"
+        bit_selected = current.id != f"{instance_name}.{signal_name}"
 
         def next_signal(path, name, bits):
             return self.search_signal(path, name, bit_ids=bits if bit_selected else None)
@@ -158,10 +174,10 @@ class NetlistJsonParser:
         # A child output (or input in reverse) crosses back to its parent.
         if current_instance.parent_id is not None:
             parent_path = current_instance.parent_id
-            instance_name = current_instance.name
+            child_instance_name = current_instance.name
             parent_module = self.modules[self.hierarchy.instances[parent_path].module_type]
-            instance = parent_module["cells"][instance_name]
-            boundary_cell = self._get_cell(parent_path, instance_name, instance, bfs)
+            instance = parent_module["cells"][child_instance_name]
+            boundary_cell = self._get_cell(parent_path, child_instance_name, instance, bfs)
             for port_name, port in module.get("ports", {}).items():
                 if port.get("direction") not in {exit_direction, "inout"}:
                     continue
@@ -190,10 +206,10 @@ class NetlistJsonParser:
             if not connected:
                 continue
 
-            cell = self._get_cell(module_name, cell_name, cell_data, bfs)
+            cell = self._get_cell(instance_name, cell_name, cell_data, bfs)
 
             if cell.is_submodule:
-                child_path = f"{module_name}.{cell_name}"
+                child_path = f"{instance_name}.{cell_name}"
                 child_instance = self.hierarchy.instances[child_path]
                 for pin_name, pin_bits in connections.items():
                     if pin_directions.get(pin_name) in {entry_direction, "inout"} and current_bits.intersection(pin_bits):
@@ -223,17 +239,17 @@ class NetlistJsonParser:
                     continue
 
                 if next_bits.intersection(next_data.get("bits", [])):
-                    target = next_signal(module_name, next_name, next_bits)
+                    target = next_signal(instance_name, next_name, next_bits)
                     if target.id != current.id:
                         bfs.add_connection(current.id, target, cell)
                     
         bfs.expanded.add(key)
 
 
-    def _get_cell(self, module_name, cell_name, cell_data, bfs):
+    def _get_cell(self, instance_name, cell_name, cell_data, bfs):
         pin_directions = cell_data.get("port_directions", {})
         connections = cell_data.get("connections", {})
-        cell_id = f"{module_name}:cell:{cell_name}"
+        cell_id = f"{instance_name}:cell:{cell_name}"
 
         # Save this cell even if its opposite pins have no named signal.
         if cell_id not in bfs.model.cells:
@@ -241,16 +257,16 @@ class NetlistJsonParser:
                 id=cell_id,
                 name=cell_name,
                 cell_type=cell_data["type"],
-                hierarchy=module_name,
+                hierarchy=instance_name,
                 pins={
                     pin_name: CellPin(
                         id=f"{cell_id}:pin:{pin_name}",
                         name=pin_name,
                         direction=pin_directions[pin_name],
                         bit_keys=[
-                            f"{module_name}:bit:{bit}"
+                            f"{instance_name}:bit:{bit}"
                             if isinstance(bit, int)
-                            else f"{module_name}:const:{bit}"
+                            else f"{instance_name}:const:{bit}"
                             for bit in pin_bits
                         ],
                     )
@@ -308,13 +324,13 @@ class NetlistJsonParser:
 
         requested_path = normalize_path(file_path)
         matches = []
+        instances_by_type = {}
+        for path in self.hierarchy.instances_by_rtl_name.get(module_name, []):
+            instance = self.hierarchy.instances[path]
+            instances_by_type.setdefault(instance.module_type, []).append(path)
 
-        for netlist_name, module in self.modules.items():
-            # Matches the naming convention in your current read_slang output.
-            
-            rtl_name = netlist_name.split("$", 1)[0]
-            if rtl_name != module_name:
-                continue
+        for netlist_name, instance_paths in instances_by_type.items():
+            module = self.modules[netlist_name]
 
             if signal_name not in module.get("netnames", {}):
                 continue
@@ -344,42 +360,46 @@ class NetlistJsonParser:
             if not path_matches:
                 continue
 
-            for path, instance in self.hierarchy.instances.items():
-                if instance.module_type == netlist_name:
-                    matches.append({
-                        "module": netlist_name,
-                        "instance_path": path,
-                        "signal": signal_name,
-                        "file_path": source_path,
-                        "line": int(location.group(2)),
-                        "requested_file_path": requested_path,
-                    })
+            for path in instance_paths:
+                matches.append({
+                    "module": netlist_name,
+                    "instance_path": path,
+                    "signal": signal_name,
+                    "file_path": source_path,
+                    "line": int(location.group(2)),
+                    "requested_file_path": requested_path,
+                })
 
         return matches
 
     def build_module_hierarchy(self) -> HierarchyModel:
         """Index module instances without reading ports or signal connectivity.
 
-        The JSON is already loaded by from_file(); this method only examines
-        module attributes and cell names/types and stores the result on self.
+        Uses lightweight metadata from the streaming loader when available.
         """
         hierarchy = HierarchyModel()
         children_by_type = {}
         referenced_types = set()
 
-        for module_type, module in self.modules.items():
-            children = [
-                (name, cell["type"])
-                for name, cell in module.get("cells", {}).items()
-                if cell.get("type") in self.modules
-            ]
+        metadata = getattr(self.modules, "metadata", None)
+        if metadata is None:
+            metadata = {
+                name: {"attributes": module.get("attributes", {}),
+                       "cell_types": [(cell_name, cell.get("type"))
+                                      for cell_name, cell in module.get("cells", {}).items()
+                                      if cell.get("type") in self.modules]}
+                for name, module in self.modules.items()
+            }
+
+        for module_type, info in metadata.items():
+            children = info["cell_types"]
             children_by_type[module_type] = children
             referenced_types.update(child_type for _, child_type in children)
 
         # Prefer explicit Yosys top attributes; otherwise use unreferenced modules.
         top_types = [
-            name for name, module in self.modules.items()
-            if str(module.get("attributes", {}).get("top", "0")).strip("0") == "1"
+            name for name, info in metadata.items()
+            if str(info["attributes"].get("top", "0")).strip("0") == "1"
         ]
         if not top_types:
             top_types = [name for name in self.modules if name not in referenced_types]
@@ -394,7 +414,7 @@ class NetlistJsonParser:
             if instance_id in hierarchy.instances:
                 raise ValueError(f"Duplicate hierarchy path: {instance_id}")
 
-            attributes = self.modules[module_type].get("attributes", {})
+            attributes = metadata[module_type]["attributes"]
             # Prefer preserved RTL metadata. The fallback supports the supplied
             # read_slang naming convention: abc$alu_unit.h_abc_1 -> abc.
             rtl_name = attributes.get("hdlname") or module_type
@@ -429,25 +449,3 @@ class NetlistJsonParser:
 
         self.hierarchy = hierarchy
         return self.hierarchy
-    
-    @staticmethod
-    def _load_json(path : str | Path) -> dict:
-        try:
-            path = Path(path)
-            
-            if not path.exists():
-                raise FileNotFoundError( f"Netlist file not found: {path}" )
-            
-            if not path.is_file():
-                raise ValueError( f"Netlist path is not a file: {path}" )
-            
-            if path.suffix.lower() != ".json":
-                raise ValueError( f"Expected JSON file, got: {path.suffix}" )
-            
-            with path.open("r", encoding="utf-8") as file:
-                return json.load(file)
-
-        except json.JSONDecodeError as e:
-            raise ValueError(
-                f"Invalid JSON file: {e}"
-            ) from e
