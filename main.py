@@ -78,11 +78,8 @@ def main(run_yosys=True):
     # --------------------------------------------------
         include_dirs = {rtl_folder.resolve()}
 
-        for pattern in ("*.sv", "*.svh"):
-            include_dirs.update(
-                file.parent.resolve()
-                for file in rtl_folder.rglob(pattern)
-            )
+        include_dirs.update(file.parent.resolve() for file in sv_files)
+        include_dirs.update(file.parent.resolve() for file in rtl_folder.rglob("*.svh"))
 
         lines = [
             *[
@@ -113,29 +110,6 @@ def main(run_yosys=True):
             "memory_map",
             f'write_json {netlist_json.as_posix()}'
         ]
-
-        # target_module = "alu_unit"       # Submodule
-        # # target_module = "alu_unit" # Top module
-
-        # lines = [
-        #     f'read_slang --single-unit --no-proc --top {target_module} --error-limit 0 -f {sources.as_posix()}',
-        #     f"hierarchy -top {target_module}",
-        #     f"select -module {target_module}",
-        #     f"write_json -selected {netlist_json.as_posix()}"
-        # ]
-
-
-        # target_module = "abc"
-
-        # lines = [
-        #     f'read_slang --single-unit --no-proc --best-effort-hierarchy --top {target_module} --error-limit 0 -f {sources.as_posix()}',
-        #     f"hierarchy -top {target_module}",
-        #     "proc -noopt",
-        #     "memory_map",
-        #     f"select -module {target_module}",
-        #     f"write_json -selected {netlist_json.as_posix()}"
-        # ]
-
 
         with open(netlist_ys, "w") as f:
             f.write("\n".join(lines))
@@ -198,8 +172,7 @@ def main(run_yosys=True):
 
     module = "abc"
     signal_name = "z1"
-    bit_index = 0  # RTL bit index; None traces the whole signal.
-    bit_range = None  # Example: (3, 0); set bit_index=None to select a range.
+    bit_range = (1,0)  # None: full signal; (n, n): single bit; (3, 0): range.
     direction = "backward"
     with NetlistJsonParser.from_file(netlist_json_path=netlist_json) as netlist_json:
         netlist_json.build_module_hierarchy()
@@ -226,10 +199,10 @@ def main(run_yosys=True):
                 print("Invalid selection")
 
         graph = netlist_json.start(instance_name=selected_instance, signal_name=signal_name,
-                                  direction=direction, bit_index=bit_index, bit_range=bit_range)
+                                  direction=direction, bit_range=bit_range)
 
         step_by_step = False  # False: follow hidden signals to visible endpoints.
-        current_signal_id = graph.root_id
+        current_signal_id = graph.root_ids[0] if len(graph.root_ids) == 1 else None
         history = []
 
         def get_edge_order(edge):
@@ -250,11 +223,8 @@ def main(run_yosys=True):
                     signal_id=signal_id,
                 )
 
-                connections = []
-                for edge in graph.edges:
-                    if edge.source == signal_id:
-                        connections.append(edge)
-                connections.sort(key=get_edge_order)
+                connections = sorted(graph.outgoing_edges.get(signal_id, ()),
+                                     key=get_edge_order)
 
                 # Keep a path even when a hidden signal has no next connection.
                 if not connections:
@@ -282,6 +252,17 @@ def main(run_yosys=True):
             return paths
 
         while True:
+            if current_signal_id is None:
+                for number, root_id in enumerate(graph.root_ids, start=1):
+                    logger.info("%d. %s", number, root_id)
+                choice = input("Choose root bit, q to stop: ").strip().lower()
+                if choice == "q":
+                    break
+                if not choice.isdigit() or not 1 <= int(choice) <= len(graph.root_ids):
+                    logger.info("Invalid selection")
+                    continue
+                current_signal_id = graph.root_ids[int(choice) - 1]
+                history.clear()
             paths = get_connection_paths(current_signal_id)
             logger.info("Current signal: %s", current_signal_id)
 
@@ -303,11 +284,15 @@ def main(run_yosys=True):
                 logger.info("End of this branch")
 
             choice = input(
-                "Choose connection, b to go back, q to stop: "
+                "Choose connection, b to go back, r to choose root bit, q to stop: "
             ).strip().lower()
 
             if choice == "q":
                 break
+
+            if choice == "r":
+                current_signal_id = None
+                continue
 
             if choice == "b":
                 if history:

@@ -56,16 +56,16 @@ class NetlistJsonParser:
     def __exit__(self, *exc):
         self.close()
 
-    def start(self, instance_name, signal_name, direction, bit_index=None,
-              bit_range=None) -> BFSGraph:
+    def start(self, instance_name, signal_name, direction, bit_range=None) -> BFSGraph:
         """Trace a full signal, one RTL bit, or an inclusive RTL bit range."""
         if direction not in {"forward", "backward"}:
             raise ValueError("Direction must be 'forward' or 'backward'")
         
         root_signal = self.search_signal(instance_name, signal_name,
-                                         bit_index=bit_index, bit_range=bit_range)
-        bfs = BFSGraph(root_signal)
+                                         bit_range=bit_range)
+        bfs = BFSGraph(root_signal, split_bits=bit_range is not None)
 
+        print(bfs.queue)
         # Expand the root, then follow hidden signals to visible endpoints.
         while bfs.queue:
             current_id = bfs.queue.popleft()
@@ -76,10 +76,10 @@ class NetlistJsonParser:
         return bfs
 
     def search_signal(self, instance_name: str, signal_name: str,
-                      bit_index=None, bit_ids=None, bit_range=None) -> Signal:
+                      bit_range=None, bit_ids=None) -> Signal:
         """Find a signal using an exact module instance path."""
-        if sum(value is not None for value in (bit_index, bit_ids, bit_range)) > 1:
-            raise ValueError("Specify only one of bit_index, bit_ids, or bit_range")
+        if bit_ids is not None and bit_range is not None:
+            raise ValueError("Specify only one of bit_ids or bit_range")
         if bit_range is not None:
             if (not isinstance(bit_range, (tuple, list)) or len(bit_range) != 2
                     or any(type(index) is not int for index in bit_range)):
@@ -88,10 +88,8 @@ class NetlistJsonParser:
             self.build_module_hierarchy()
         if instance_name not in self.hierarchy.instances:
             raise ValueError(f"Module instance not found: {instance_name}")
-        module_type = self.hierarchy.instances[instance_name].module_type
         
-        if module_type not in self.modules:
-            raise ValueError(f"Module not found: {instance_name}")
+        module_type = self.hierarchy.instances[instance_name].module_type
 
         module = self.modules[module_type]
         netnames = module.get("netnames", {})          
@@ -109,11 +107,7 @@ class NetlistJsonParser:
         indices = [offset + (len(bits) - 1 - pos if signal_data.get("upto", 0) else pos)
                    for pos in range(len(bits))]
         selected = list(range(len(bits)))
-        if bit_index is not None:
-            if bit_index not in indices:
-                raise ValueError(f"Bit {bit_index} outside signal '{signal_id}': {indices}")
-            selected = [indices.index(bit_index)]
-        elif bit_range is not None:
+        if bit_range is not None:
             low, high = sorted(bit_range)
             if low < offset or high >= offset + len(bits):
                 raise ValueError(f"Range {bit_range} outside signal '{signal_id}': {indices}")
@@ -123,7 +117,7 @@ class NetlistJsonParser:
                         if isinstance(bit, int) and bit in bit_ids]
         if not selected:
             raise ValueError(f"No selected bits in signal '{signal_id}'")
-        if bit_index is not None or bit_ids is not None or bit_range is not None:
+        if bit_ids is not None or bit_range is not None:
             signal_id += "[" + ",".join(str(indices[pos]) for pos in selected) + "]"
         port_data = module.get("ports", {}).get(signal_name, {})
 
@@ -222,17 +216,17 @@ class NetlistJsonParser:
                         bfs.add_connection(current.id, child_signal, cell)
                 continue
 
-            next_bits = {
-                bit
-                for pin_name, pin_bits in connections.items()
-                if pin_directions.get(pin_name) == exit_direction
-                for bit in pin_bits
-                if isinstance(bit, int)
-            }
-
             if bit_selected:
                 next_bits = self._dependent_bits(cell.cell_type, connections,
                                                  pin_directions, current_bits, direction)
+            else:
+                next_bits = {
+                    bit
+                    for pin_name, pin_bits in connections.items()
+                    if pin_directions.get(pin_name) == exit_direction
+                    for bit in pin_bits
+                    if isinstance(bit, int)
+                }
 
             for next_name, next_data in module["netnames"].items():
                 if next_name == signal_name and not bit_selected:
@@ -242,6 +236,7 @@ class NetlistJsonParser:
                     target = next_signal(instance_name, next_name, next_bits)
                     if target.id != current.id:
                         bfs.add_connection(current.id, target, cell)
+                    
                     
         bfs.expanded.add(key)
 
@@ -335,14 +330,11 @@ class NetlistJsonParser:
             if signal_name not in module.get("netnames", {}):
                 continue
 
-            source = module.get("attributes", {}).get("src", "")
-
-            # Examples: register_top.sv:20.8 or C:/rtl/register_top.sv:20.8-80.1
-            location = re.match(r"^(.*):(\d+)\.(\d+)(?:-.*)?$", source)
-            if not location:
+            instance = self.hierarchy.instances[instance_paths[0]]
+            if instance.source_file is None or instance.source_line is None:
                 continue
 
-            source_path = normalize_path(location.group(1))
+            source_path = normalize_path(instance.source_file)
 
             # A relative source path can match the end of the supplied full path.
             is_absolute = (
@@ -366,7 +358,7 @@ class NetlistJsonParser:
                     "instance_path": path,
                     "signal": signal_name,
                     "file_path": source_path,
-                    "line": int(location.group(2)),
+                    "line": instance.source_line,
                     "requested_file_path": requested_path,
                 })
 
