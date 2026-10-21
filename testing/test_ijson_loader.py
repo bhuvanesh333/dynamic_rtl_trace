@@ -48,15 +48,15 @@ class IjsonLoaderTest(unittest.TestCase):
                 self.assertEqual(list(store._cache), ["child.with.dot"])
                 memory = NetlistJsonParser(data)
                 for bit in (None, 1):
-                    actual = parser.start("top.u.with.dot", "y", "backward", bit)
-                    expected = memory.start("top.u.with.dot", "y", "backward", bit)
-                    suffix = "" if bit is None else "[1]"
+                    selection = None if bit is None else (bit, bit)
+                    actual = parser.start("top.u.with.dot", "y", "backward", selection)
+                    expected = memory.start("top.u.with.dot", "y", "backward", selection)
                     for p, g in ((parser, actual), (memory, expected)):
                         p.expand_signal("top.u.with.dot", "a", g, "backward",
-                                        f"top.u.with.dot.a{suffix}")
+                                        "top.u.with.dot.a", active_bits={0, 1} if bit is None else {bit})
                     self.assertEqual(actual.edges, expected.edges)
                     self.assertEqual(actual.model.signals, expected.model.signals)
-                    self.assertIn(f"top.i{suffix}", actual.nodes)
+                    self.assertIn("top.i", actual.model.signals)
                 disk_path = store._paths["top"]
             self.assertFalse(disk_path.exists())
             with self.assertRaises(RuntimeError):

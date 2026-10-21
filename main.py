@@ -170,9 +170,9 @@ def main(run_yosys=True):
     # Step 4: netlist.json (netlist) parsing
     # --------------------------------------------------
 
-    module = "abc"
+    module = "alu_unit"
     signal_name = "z1"
-    bit_range = (1,0)  # None: full signal; (n, n): single bit; (3, 0): range.
+    bit_range = (3,0)  # None: full signal; (n, n): single bit; (3, 0): range.
     direction = "backward"
     with NetlistJsonParser.from_file(netlist_json_path=netlist_json) as netlist_json:
         netlist_json.build_module_hierarchy()
@@ -202,117 +202,49 @@ def main(run_yosys=True):
                                   direction=direction, bit_range=bit_range)
 
         step_by_step = False  # False: follow hidden signals to visible endpoints.
-        current_signal_id = graph.root_ids[0] if len(graph.root_ids) == 1 else None
+        current_state = (graph.root_id, graph.root_bits)
         history = []
 
-        def get_edge_order(edge):
-            return edge.target, edge.through_cell or ""
-
-        def get_connection_paths(source_id):
-            paths = []
-
-            def follow_signal(signal_id, path, visited):
-                signal = graph.model.signals[signal_id]
-
-                # Already expanded signals reuse their stored connections.
-                netlist_json.expand_signal(
-                    instance_name=signal.hierarchy,
-                    signal_name=signal.name,
-                    bfs=graph,
-                    direction=direction,
-                    signal_id=signal_id,
-                )
-
-                connections = sorted(graph.outgoing_edges.get(signal_id, ()),
-                                     key=get_edge_order)
-
-                # Keep a path even when a hidden signal has no next connection.
-                if not connections:
-                    if path:
-                        paths.append(path)
-                    return
-
-                for edge in connections:
-                    next_path = path + [edge]
-                    next_signal = graph.model.signals[edge.target]
-
-                    if step_by_step:
-                        paths.append(next_path)
-                    elif not next_signal.hidden:
-                        paths.append(next_path)
-                    elif edge.target in visited:
-                        # Stop when this path comes back to a visited signal.
-                        paths.append(next_path)
-                    else:
-                        # Follow hidden signals until a visible signal is reached.
-                        next_visited = visited + [edge.target]
-                        follow_signal(edge.target, next_path, next_visited)
-
-            follow_signal(source_id, [], [source_id])
-            return paths
+        def label(signal_id, bits):
+            signal = graph.model.signals[signal_id]
+            if signal.constant_value is not None:
+                return signal.name
+            return signal_id + "[" + ",".join(map(str, sorted(bits))) + "]"
 
         while True:
-            if current_signal_id is None:
-                for number, root_id in enumerate(graph.root_ids, start=1):
-                    logger.info("%d. %s", number, root_id)
-                choice = input("Choose root bit, q to stop: ").strip().lower()
-                if choice == "q":
-                    break
-                if not choice.isdigit() or not 1 <= int(choice) <= len(graph.root_ids):
-                    logger.info("Invalid selection")
-                    continue
-                current_signal_id = graph.root_ids[int(choice) - 1]
-                history.clear()
-            paths = get_connection_paths(current_signal_id)
-            logger.info("Current signal: %s", current_signal_id)
-
-            # Display each path and remember its endpoint for user selection.
+            current_id, current_bits = current_state
+            paths = netlist_json.connection_paths(
+                graph, current_id, current_bits, direction, step_by_step)
+            logger.info("Current signal: %s", label(current_id, current_bits))
             endpoints = []
-            option_number = 1
-
-            for path in paths:
-                connection = path[0].source
+            for number, (path, endpoint) in enumerate(paths, start=1):
+                connection = label(path[0].source, {a for a, _ in path[0].bit_pairs})
                 for edge in path:
-                    connection += f" -> [{edge.through_cell}] -> {edge.target}"
-
-                logger.info("%d. %s", option_number, connection)
-                last_edge = path[-1]
-                endpoints.append(last_edge.target)
-                option_number += 1
-
+                    mapping = ", ".join(f"{a}->{b}" for a, b in sorted(edge.bit_pairs))
+                    connection += (f" -> [{edge.through_cell or 'constant'}; bits {mapping}] -> "
+                                   + label(edge.target, {b for _, b in edge.bit_pairs}))
+                logger.info("%d. %s", number, connection)
+                endpoints.append(endpoint)
             if not paths:
                 logger.info("End of this branch")
-
-            choice = input(
-                "Choose connection, b to go back, r to choose root bit, q to stop: "
-            ).strip().lower()
-
+            choice = input("Choose connection, b to go back, r for root, q to stop: ").strip().lower()
             if choice == "q":
                 break
-
             if choice == "r":
-                current_signal_id = None
+                current_state = (graph.root_id, graph.root_bits)
+                history.clear()
                 continue
-
             if choice == "b":
                 if history:
-                    current_signal_id = history.pop()
+                    current_state = history.pop()
                 else:
                     logger.info("Already at root")
                 continue
-
-            if not choice.isdigit():
+            if not choice.isdigit() or not 1 <= int(choice) <= len(endpoints):
                 logger.info("Invalid selection")
                 continue
-
-            selected_number = int(choice)
-            if selected_number < 1 or selected_number > len(endpoints):
-                logger.info("Invalid selection")
-                continue
-
-            history.append(current_signal_id)
-            selected_index = selected_number - 1
-            current_signal_id = endpoints[selected_index]
+            history.append(current_state)
+            current_state = endpoints[int(choice) - 1]
 
 if __name__ == "__main__":
     setup_logging()

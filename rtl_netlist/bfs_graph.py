@@ -1,59 +1,56 @@
-
-from dataclasses import replace
+"""Signal-level graph with bit-specific edges and expansion state."""
 from collections import deque
-from rtl_netlist.models import BFSNode, GraphEdge, NetlistModel, Signal
+from dataclasses import replace
+from rtl_netlist.models import GraphEdge, NetlistModel, Signal
 
 
 class BFSGraph:
-    def __init__(self, root_signal: Signal, split_bits=False):
-        self.split_bits = split_bits
-        roots = self._bit_signals(root_signal) if split_bits else [root_signal]
-        self.root_ids = [signal.id for signal in roots]
-        self.nodes = {
-            signal.id: BFSNode(signal_id=signal.id) for signal in roots
-        }
-        self.model = NetlistModel()
-        self.model.signals = {signal.id: signal for signal in roots}
+    def __init__(self, root_signal: Signal, root_bits, direction):
+        self.root_id = root_signal.id
+        self.root_bits = frozenset(root_bits)
+        self.direction = direction
+        self.model = NetlistModel(signals={root_signal.id: root_signal})
         self.edges = set()
         self.outgoing_edges = {}
-        self.expanded = set()
-        self.queue = deque(self.root_ids)
+        self.expanded = {}  # (signal ID, direction) -> expanded RTL indices
+        self.queue = deque([(root_signal.id, self.root_bits, direction)])
 
-    @staticmethod
-    def _bit_signals(signal):
-        return [replace(signal,
-                        id=f"{signal.hierarchy}.{signal.name}[{index}]",
-                        bit_keys=[key], bit_indices=[index])
-                for key, index in zip(signal.bit_keys, signal.bit_indices)]
+    def add_connection(self, source_id, next_signal, cell, bit_pairs, direction):
+        pairs = frozenset(bit_pairs)
+        if not pairs:
+            return
+        self.model.signals.setdefault(next_signal.id, next_signal)
+        cell_id = cell.id if cell is not None else None
+        if cell is not None:
+            self.model.cells.setdefault(cell.id, cell)
+        # Merge newly discovered bit mappings for the same cell connection.
+        outgoing = self.outgoing_edges.setdefault(source_id, set())
+        existing = next((e for e in outgoing if e.target == next_signal.id
+                         and e.through_cell == cell_id and e.direction == direction), None)
+        if existing is not None:
+            if pairs.issubset(existing.bit_pairs):
+                return
+            outgoing.remove(existing)
+            self.edges.remove(existing)
+            pairs |= existing.bit_pairs
+        edge = GraphEdge(source=source_id, target=next_signal.id,
+                         kind='through_cell' if cell is not None else 'constant',
+                         through_cell=cell_id,
+                         sequential=cell.is_sequential if cell is not None else False, bit_pairs=pairs,
+                         direction=direction)
+        self.edges.add(edge)
+        outgoing.add(edge)
+        if next_signal.hidden:
+            self.queue.append((next_signal.id, frozenset(b for _, b in pairs), direction))
 
-    def add_connection(self, source_id, next_signal, cell):
-        targets = self._bit_signals(next_signal) if self.split_bits else [next_signal]
-        for target in targets:
-            self._add_connection(source_id, target, cell)
-
-    def _add_connection(self, source_id, next_signal, cell):
-        if cell.id not in self.model.cells:
-            self.model.cells[cell.id] = cell
-
-        edge = GraphEdge(
-                source=source_id,
-                target=next_signal.id,
-                kind="through_cell",
-                through_cell=cell.id,
-                sequential=cell.is_sequential,
-        )
-        if edge not in self.edges:
-            self.edges.add(edge)
-            self.outgoing_edges.setdefault(source_id, set()).add(edge)
-
-        # Save all connections, but queue each signal only once.
-        if next_signal.id not in self.nodes:
-            self.nodes[next_signal.id] = BFSNode(
-                signal_id=next_signal.id,
-                depth=self.nodes[source_id].depth + 1,
-                parent_id=source_id,
-            )
-            self.model.signals[next_signal.id] = next_signal
-            # Visible signals are saved as endpoints; only hidden signals expand.
-            if next_signal.hidden:
-                self.queue.append(next_signal.id)
+    def connections(self, signal_id, active_bits, direction=None):
+        """Return only mappings reachable from this selection, never unrelated bits."""
+        active = frozenset(active_bits)
+        result = []
+        for edge in self.outgoing_edges.get(signal_id, ()):
+            if edge.direction != (direction or self.direction):
+                continue
+            pairs = frozenset((a, b) for a, b in edge.bit_pairs if a in active)
+            if pairs:
+                result.append(replace(edge, bit_pairs=pairs))
+        return sorted(result, key=lambda e: (e.target, e.through_cell or '', sorted(e.bit_pairs)))

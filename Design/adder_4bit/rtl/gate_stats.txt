@@ -1,71 +1,18 @@
 
 3. Printing statistics.
 
-=== abc$alu_unit.h_abc_2 ===
-
-        +----------Local Count, excluding submodules.
-        | 
-        4 wires
-       16 wire bits
-        3 public wires
-       12 public wire bits
-        3 ports
-       12 port bits
-        2 cells
-        1   $and
-        1   $buf
-
-=== abc$alu_unit.h_abc_1 ===
-
-        +----------Local Count, excluding submodules.
-        | 
-        4 wires
-       16 wire bits
-        3 public wires
-       12 public wire bits
-        3 ports
-       12 port bits
-        2 cells
-        1   $and
-        1   $buf
-
 === alu_unit ===
 
         +----------Local Count, excluding submodules.
         | 
-        3 wires
-       12 wire bits
-        3 public wires
-       12 public wire bits
-        3 ports
-       12 port bits
-        2 submodules
-        1   abc$alu_unit.h_abc_1
-        1   abc$alu_unit.h_abc_2
-
-=== design hierarchy ===
-
-        +----------Count including submodules.
-        | 
-        4 alu_unit
-        2 abc$alu_unit.h_abc_1
-        2 abc$alu_unit.h_abc_2
-
-        +----------Count including submodules.
-        | 
-       11 wires
-       44 wire bits
-        9 public wires
-       36 public wire bits
-        9 ports
-       36 port bits
-        - memories
-        - memory bits
-        - processes
-        4 cells
-        2   $and
-        2   $buf
-        2 submodules
-        1   abc$alu_unit.h_abc_1
-        1   abc$alu_unit.h_abc_2
+        7 wires
+       10 wire bits
+        5 public wires
+        8 public wire bits
+        5 ports
+        8 port bits
+        6 cells
+        1   $and
+        4   $buf
+        1   $or
 

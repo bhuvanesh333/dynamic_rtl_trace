@@ -24,6 +24,7 @@ class Signal:
     bit_keys: list[str]
     hidden: bool
     bit_indices: list[int] = field(default_factory=list)
+    constant_value: str | None = None
 
 
 @dataclass
@@ -54,22 +55,14 @@ class GraphEdge:
     kind: str
     through_cell: str | None = None
     sequential: bool = False
+    bit_pairs: frozenset[tuple[int, int]] = field(default_factory=frozenset)
+    direction: str = "backward"
 
 
 @dataclass
 class NetlistModel:
     signals: dict[str, Signal] = field(default_factory=dict)
     cells: dict[str, Cell] = field(default_factory=dict)
-
-
-@dataclass
-class BFSNode:
-    signal_id: str
-    depth: int = 0
-    parent_id: str | None = None
-
-
-# liteweigh hiearachy
 
 
 @dataclass

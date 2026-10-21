@@ -57,189 +57,210 @@ class NetlistJsonParser:
         self.close()
 
     def start(self, instance_name, signal_name, direction, bit_range=None) -> BFSGraph:
-        """Trace a full signal, one RTL bit, or an inclusive RTL bit range."""
-        if direction not in {"forward", "backward"}:
-            raise ValueError("Direction must be 'forward' or 'backward'")
-        
-        root_signal = self.search_signal(instance_name, signal_name,
-                                         bit_range=bit_range)
-        bfs = BFSGraph(root_signal, split_bits=bit_range is not None)
-
-        print(bfs.queue)
-        # Expand the root, then follow hidden signals to visible endpoints.
-        while bfs.queue:
-            current_id = bfs.queue.popleft()
-            current_signal = bfs.model.signals[current_id]
-            self.expand_signal(current_signal.hierarchy, current_signal.name, bfs, direction,
-                               signal_id=current_id)
-
+        """Create one signal root; expand selected bits to visible endpoints."""
+        self._validate_direction(direction)
+        root = self.search_signal(instance_name, signal_name)
+        bfs = BFSGraph(root, self.select_bits(root, bit_range), direction)
+        self._drain_queue(bfs)
         return bfs
 
-    def search_signal(self, instance_name: str, signal_name: str,
-                      bit_range=None, bit_ids=None) -> Signal:
-        """Find a signal using an exact module instance path."""
-        if bit_ids is not None and bit_range is not None:
-            raise ValueError("Specify only one of bit_ids or bit_range")
-        if bit_range is not None:
-            if (not isinstance(bit_range, (tuple, list)) or len(bit_range) != 2
-                    or any(type(index) is not int for index in bit_range)):
-                raise ValueError("bit_range must contain two integer RTL indices")
+    @staticmethod
+    def _validate_direction(direction):
+        if direction not in {"forward", "backward"}:
+            raise ValueError("Direction must be 'forward' or 'backward'")
+
+    @staticmethod
+    def select_bits(signal, bit_range=None):
+        """Resolve an inclusive RTL range without changing signal identity."""
+        if bit_range is None:
+            return frozenset(signal.bit_indices)
+        if (not isinstance(bit_range, (tuple, list)) or len(bit_range) != 2
+                or any(type(index) is not int for index in bit_range)):
+            raise ValueError("bit_range must contain two integer RTL indices")
+        low, high = sorted(bit_range)
+        available = set(signal.bit_indices)
+        if not available or low < min(available) or high > max(available):
+            raise ValueError(f"Range {bit_range} outside signal '{signal.id}'")
+        return frozenset(index for index in available if low <= index <= high)
+
+    def search_signal(self, instance_name: str, signal_name: str) -> Signal:
+        """Return the complete signal; selections belong to traversal state."""
         if not self.hierarchy.instances:
             self.build_module_hierarchy()
         if instance_name not in self.hierarchy.instances:
             raise ValueError(f"Module instance not found: {instance_name}")
-        
         module_type = self.hierarchy.instances[instance_name].module_type
-
         module = self.modules[module_type]
-        netnames = module.get("netnames", {})          
-
-        if signal_name not in netnames:
-            raise ValueError(
-                f"Signal '{signal_name}' not found in module '{instance_name}'"
-            )
-
-        signal_id = f"{instance_name}.{signal_name}"
-
-        signal_data = netnames[signal_name]
-        bits = signal_data.get("bits", [])
-        offset = signal_data.get("offset", 0)
-        indices = [offset + (len(bits) - 1 - pos if signal_data.get("upto", 0) else pos)
+        data = module.get("netnames", {}).get(signal_name)
+        if data is None:
+            data = module.get("ports", {}).get(signal_name)
+        if data is None:
+            raise ValueError(f"Signal '{signal_name}' not found in module '{instance_name}'")
+        bits = data.get("bits", [])
+        if not bits:
+            raise ValueError(f"No bits in signal '{instance_name}.{signal_name}'")
+        offset = data.get("offset", 0)
+        indices = [offset + (len(bits) - 1 - pos if data.get("upto", 0) else pos)
                    for pos in range(len(bits))]
-        selected = list(range(len(bits)))
-        if bit_range is not None:
-            low, high = sorted(bit_range)
-            if low < offset or high >= offset + len(bits):
-                raise ValueError(f"Range {bit_range} outside signal '{signal_id}': {indices}")
-            selected = [pos for pos, index in enumerate(indices) if low <= index <= high]
-        elif bit_ids is not None:
-            selected = [pos for pos, bit in enumerate(bits)
-                        if isinstance(bit, int) and bit in bit_ids]
-        if not selected:
-            raise ValueError(f"No selected bits in signal '{signal_id}'")
-        if bit_ids is not None or bit_range is not None:
-            signal_id += "[" + ",".join(str(indices[pos]) for pos in selected) + "]"
-        port_data = module.get("ports", {}).get(signal_name, {})
+        return Signal(
+            id=f"{instance_name}.{signal_name}", name=signal_name,
+            hierarchy=instance_name, module_type=module_type,
+            direction=module.get("ports", {}).get(signal_name, {}).get("direction"),
+            bit_keys=[f"{instance_name}:bit:{bit}" if isinstance(bit, int)
+                      else f"{instance_name}:const:{bit}" for bit in bits],
+            hidden=data.get("hide_name", 0) == 1, bit_indices=indices)
 
-        signal = Signal(
-            id=signal_id,
-            name=signal_name,
-            hierarchy=instance_name,
-            module_type=module_type,
-            direction=port_data.get("direction"),
-            bit_keys=[
-                f"{instance_name}:bit:{bit}"
-                if isinstance(bit, int)
-                else f"{instance_name}:const:{bit}"
-                for bit in (bits[pos] for pos in selected)
-            ],
-            hidden=signal_data.get("hide_name", 0) == 1,
-            bit_indices=[indices[pos] for pos in selected],
-        )
+    def _drain_queue(self, bfs):
+        while bfs.queue:
+            signal_id, bits, direction = bfs.queue.popleft()
+            signal = bfs.model.signals[signal_id]
+            self.expand_signal(signal.hierarchy, signal.name, bfs, direction,
+                               signal_id=signal_id, active_bits=bits)
 
-        return signal
-
-    
-    def expand_signal(self, instance_name, signal_name, bfs : BFSGraph, direction,
-                      signal_id=None):
-        if instance_name not in self.hierarchy.instances:
-            raise ValueError(f"Module instance not found: {instance_name}")
+    def expand_signal(self, instance_name, signal_name, bfs: BFSGraph, direction,
+                      signal_id=None, active_bits=None):
+        self._validate_direction(direction)
         current = bfs.model.signals[signal_id or f"{instance_name}.{signal_name}"]
-        key = (current.id, direction)
-        if key in bfs.expanded:
+        if current.hierarchy != instance_name or current.name != signal_name:
+            raise ValueError("Signal does not belong to the requested instance/name")
+        active = set(current.bit_indices if active_bits is None else active_bits)
+        if not active.issubset(current.bit_indices):
+            raise ValueError(f"Invalid selected bits for '{current.id}'")
+        expanded = bfs.expanded.setdefault((current.id, direction), set())
+        pending = active - expanded
+        if not pending:
+            return
+        if current.constant_value is not None:
+            expanded.update(pending)
             return
 
-        current_instance = self.hierarchy.instances[instance_name]
-        module = self.modules[current_instance.module_type]
+        def constant(index, value, context, cell=None):
+            # Scope literals to their occurrence, never match unrelated equal values.
+            endpoint = Signal(
+                id=f"{context}:const:{value}", name=f"1'b{value}",
+                hierarchy=instance_name, module_type=current.module_type,
+                direction=None, bit_keys=[f"{context}:const:{value}"],
+                hidden=False, bit_indices=[0], constant_value=value)
+            bfs.add_connection(current.id, endpoint, cell, {(index, 0)}, direction)
 
-        # Constants are values, not shared wires.
+        for index, key in zip(current.bit_indices, current.bit_keys):
+            if index in pending and key.startswith(f"{instance_name}:const:"):
+                constant(index, key.rsplit(":", 1)[1], f"{current.id}:bit:{index}")
+        instance_info = self.hierarchy.instances[instance_name]
+        module = self.modules[instance_info.module_type]
         prefix = f"{instance_name}:bit:"
-        current_bits = {int(bit[len(prefix):]) for bit in current.bit_keys
-                        if bit.startswith(prefix)}
-        # Keep the old whole-signal behavior unless this branch selects bits.
-        bit_selected = current.id != f"{instance_name}.{signal_name}"
-
-        def next_signal(path, name, bits):
-            return self.search_signal(path, name, bit_ids=bits if bit_selected else None)
-
-        entry_direction = "input" if direction == "forward" else "output"
+        source_wires = {index: int(key[len(prefix):])
+                        for index, key in zip(current.bit_indices, current.bit_keys)
+                        if index in pending and key.startswith(prefix)}
+        entry = "input" if direction == "forward" else "output"
         exit_direction = "output" if direction == "forward" else "input"
 
-        # A child output (or input in reverse) crosses back to its parent.
-        if current_instance.parent_id is not None:
-            parent_path = current_instance.parent_id
-            child_instance_name = current_instance.name
+        def connect(path, name, wire_pairs, cell):
+            # Convert wire-ID pairs to explicit RTL index pairs (including aliases).
+            target_id = f"{path}.{name}"
+            target = bfs.model.signals.get(target_id)
+            if target is None:
+                target = self.search_signal(path, name)
+            target_prefix = f"{path}:bit:"
+            pairs = {(source_index, target_index)
+                     for source_index, target_wire in wire_pairs
+                     for target_index, key in zip(target.bit_indices, target.bit_keys)
+                     if key == f"{target_prefix}{target_wire}"
+                     and not (target.id == current.id and source_index == target_index)}
+            bfs.add_connection(current.id, target, cell, pairs, direction)
+
+        if instance_info.parent_id is not None:
+            parent_path = instance_info.parent_id
             parent_module = self.modules[self.hierarchy.instances[parent_path].module_type]
-            instance = parent_module["cells"][child_instance_name]
-            boundary_cell = self._get_cell(parent_path, child_instance_name, instance, bfs)
+            instance_data = parent_module["cells"][instance_info.name]
+            cell = self._get_cell(parent_path, instance_info.name, instance_data, bfs)
             for port_name, port in module.get("ports", {}).items():
                 if port.get("direction") not in {exit_direction, "inout"}:
                     continue
-                port_bits = port.get("bits", [])
-                mapped = {
-                    parent_bit
-                    for child_bit, parent_bit in zip(
-                        port_bits, instance.get("connections", {}).get(port_name, [])
-                    )
-                    if child_bit in current_bits and isinstance(parent_bit, int)
-                }
-                for name, data in {**parent_module.get("ports", {}), **parent_module.get("netnames", {})}.items():
-                    if mapped.intersection(data.get("bits", [])):
-                        bfs.add_connection(current.id, next_signal(parent_path, name, mapped), boundary_cell)
+                pairs = set()
+                for pos, (child_wire, parent_wire) in enumerate(zip(port.get("bits", []),
+                        instance_data.get("connections", {}).get(port_name, []))):
+                    for index, wire in source_wires.items():
+                        if wire != child_wire:
+                            continue
+                        if isinstance(parent_wire, int):
+                            pairs.add((index, parent_wire))
+                        else:
+                            constant(index, parent_wire, f"{cell.id}:pin:{port_name}:{pos}", cell)
+                if pairs:
+                    for name in dict.fromkeys([*parent_module.get("ports", {}),
+                                               *parent_module.get("netnames", {})]):
+                        connect(parent_path, name, pairs, cell)
 
-        for cell_name, cell_data in module.get("cells", {}).items():
-            pin_directions = cell_data.get("port_directions", {})
-            connections = cell_data.get("connections", {})
-
-            connected = any(
-                pin_directions.get(pin_name) in {entry_direction, "inout"}
-                and current_bits.intersection(pin_bits)
-                for pin_name, pin_bits in connections.items()
-            )
-
+        for cell_name, data in module.get("cells", {}).items():
+            directions = data.get("port_directions", {})
+            connections = data.get("connections", {})
+            connected = {index: wire for index, wire in source_wires.items()
+                         if any(directions.get(pin) in {entry, "inout"} and wire in bits
+                                for pin, bits in connections.items())}
             if not connected:
                 continue
-
-            cell = self._get_cell(instance_name, cell_name, cell_data, bfs)
-
+            cell = self._get_cell(instance_name, cell_name, data, bfs)
             if cell.is_submodule:
                 child_path = f"{instance_name}.{cell_name}"
-                child_instance = self.hierarchy.instances[child_path]
-                for pin_name, pin_bits in connections.items():
-                    if pin_directions.get(pin_name) in {entry_direction, "inout"} and current_bits.intersection(pin_bits):
-                        child_bits = self.modules[child_instance.module_type]["ports"][pin_name]["bits"]
-                        mapped = {child_bit for parent_bit, child_bit in zip(pin_bits, child_bits)
-                                  if parent_bit in current_bits and isinstance(child_bit, int)}
-                        if not mapped:
-                            continue
-                        child_signal = next_signal(child_path, pin_name, mapped)
-                        bfs.add_connection(current.id, child_signal, cell)
-                continue
-
-            if bit_selected:
-                next_bits = self._dependent_bits(cell.cell_type, connections,
-                                                 pin_directions, current_bits, direction)
+                child_module = self.modules[self.hierarchy.instances[child_path].module_type]
+                for pin, parent_bits in connections.items():
+                    if directions.get(pin) not in {entry, "inout"}:
+                        continue
+                    child_bits = child_module["ports"][pin]["bits"]
+                    pairs = set()
+                    for pos, (parent_wire, child_wire) in enumerate(zip(parent_bits, child_bits)):
+                        for index, wire in connected.items():
+                            if wire != parent_wire:
+                                continue
+                            if isinstance(child_wire, int):
+                                pairs.add((index, child_wire))
+                            else:
+                                constant(index, child_wire, f"{cell.id}:pin:{pin}:{pos}", cell)
+                    if pairs:
+                        connect(child_path, pin, pairs, cell)
             else:
-                next_bits = {
-                    bit
-                    for pin_name, pin_bits in connections.items()
-                    if pin_directions.get(pin_name) == exit_direction
-                    for bit in pin_bits
-                    if isinstance(bit, int)
-                }
+                pairs = set()
+                for index, wire in connected.items():
+                    for pin, pos in self._dependent_connections(
+                            cell.cell_type, connections, directions, {wire}, direction):
+                        target_wire = connections[pin][pos]
+                        if isinstance(target_wire, int):
+                            pairs.add((index, target_wire))
+                        else:
+                            constant(index, target_wire, f"{cell.id}:pin:{pin}:{pos}", cell)
+                if pairs:
+                    for name in dict.fromkeys([*module.get("ports", {}),
+                                               *module.get("netnames", {})]):
+                        connect(instance_name, name, pairs, cell)
+        expanded.update(pending)
 
-            for next_name, next_data in module["netnames"].items():
-                if next_name == signal_name and not bit_selected:
-                    continue
-
-                if next_bits.intersection(next_data.get("bits", [])):
-                    target = next_signal(instance_name, next_name, next_bits)
-                    if target.id != current.id:
-                        bfs.add_connection(current.id, target, cell)
-                    
-                    
-        bfs.expanded.add(key)
-
+    def connection_paths(self, bfs, signal_id, active_bits, direction, step_by_step=False):
+        """Return bit-filtered paths and endpoint selections for CLI navigation."""
+        self._validate_direction(direction)
+        paths = []
+        initial = (signal_id, frozenset(active_bits))
+        stack = [(initial, [], frozenset())]
+        while stack:
+            (node_id, bits), path, visited = stack.pop()
+            state = (node_id, bits)
+            signal = bfs.model.signals[node_id]
+            self.expand_signal(signal.hierarchy, signal.name, bfs, direction,
+                               signal_id=node_id, active_bits=bits)
+            self._drain_queue(bfs)
+            edges = bfs.connections(node_id, bits, direction)
+            if not edges and path:
+                paths.append((path, state))
+            for edge in reversed(edges):
+                target_bits = frozenset(b for _, b in edge.bit_pairs)
+                next_state = (edge.target, target_bits)
+                next_path = path + [edge]
+                if (step_by_step or not bfs.model.signals[edge.target].hidden
+                        or next_state in visited or next_state == state):
+                    paths.append((next_path, next_state))
+                else:
+                    stack.append((next_state, next_path, visited | {state}))
+        return paths
 
     def _get_cell(self, instance_name, cell_name, cell_data, bfs):
         pin_directions = cell_data.get("port_directions", {})
@@ -275,7 +296,7 @@ class NetlistJsonParser:
         return bfs.model.cells[cell_id]
 
     @staticmethod
-    def _dependent_bits(cell_type, connections, pin_directions, current_bits, direction):
+    def _dependent_connections(cell_type, connections, pin_directions, current_bits, direction):
         """Exact lane mapping for supported equal-width cells; otherwise over-approximate.
 
         This is structural dependency, not value-dependent simulation.
@@ -304,10 +325,10 @@ class NetlistJsonParser:
                 if pin_directions.get(target_pin) not in {exit_direction, "inout"}:
                     continue
                 if equal_width and source_pin in lane_pins and target_pin in lane_pins:
-                    result.update(target_bits[pos] for pos in positions)
+                    result.update((target_pin, pos) for pos in positions)
                 else:
-                    result.update(target_bits)
-        return {bit for bit in result if isinstance(bit, int)}
+                    result.update((target_pin, pos) for pos in range(len(target_bits)))
+        return result
 
     def find_modules(self, module_name, signal_name, file_path):
         if not self.hierarchy.instances:
