@@ -1,45 +1,123 @@
-# Signal graph tracing
+# Signal exploration and on-demand bit refinement
 
-Each module-instance signal has one graph node, identified by its full instance
-path and signal name (for example `alu_unit.h_abc_1.z1`). Selecting a range never
-creates extra nodes or changes that identity.
+Explore signal connectivity first, then trace explicit bits at any reached
+signal. Signal exploration never calculates RTL bit pairs.
 
 ```python
+from rtl_netlist.models import TraceSelection
+from rtl_netlist.netlist_json_parser import NetlistJsonParser
+
 with NetlistJsonParser.from_file(netlist_path) as parser:
-    graph = parser.start(
-        instance_name="alu_unit.h_abc_1",
-        signal_name="z1",
-        direction="backward",
-        bit_range=(3, 0),  # None: full signal; (2, 2): one bit
-    )
-    paths = parser.connection_paths(
-        graph, graph.root_id, graph.root_bits, "backward"
-    )
+    root = TraceSelection("alu_unit.z1")
+    graph = parser.start_trace(root, direction="backward")
+    paths = parser.explore_signal(graph, root)
+
+    # This may also be a signal reached after several navigation steps.
+    bit3 = TraceSelection("alu_unit.z1", mode="bit", bits={3})
+    paths = parser.trace_bits(graph, bit3)
+
+    all_bits = TraceSelection.all_bits(graph.signal("alu_unit.z1"))
+    paths = parser.trace_bits(graph, all_bits)
+
+    # Keep cached bit work while switching back to signal exploration.
+    paths = parser.explore_signal(graph, root)
 ```
 
-- `graph.root_id` is the single root signal ID.
-- `graph.root_bits` contains the selected RTL bit indices.
-- `graph.model.signals` stores complete signal definitions, including RTL indices
-  and instance-qualified netlist wire IDs. `search_signal()` returns a complete
-  definition; `select_bits(signal, bit_range)` resolves a selection separately.
-- Each `GraphEdge.bit_pairs` contains `(source RTL index, target RTL index)` pairs
-  in traversal direction. Forward and backward edges are distinguished by
-  `edge.direction`. Connections through different cells remain separate edges;
-  repeated expansion through the same cell merges newly discovered mappings.
-- Shared signals reuse one node. Expansion tracks bits per signal and direction,
-  so visiting one bit does not incorrectly mark the entire signal expanded.
-- `graph.connections(signal_id, active_bits, direction)` returns edges filtered
-  to the current bit selection. Use this rather than following every edge from a
-  shared node.
-- `connection_paths()` returns `(edge_path, (endpoint_signal_id, endpoint_bits))`
-  entries. Navigation/history must preserve both the signal ID and selected bits.
-- Root and hidden-signal expansion stops at visible signals. Selecting a visible
-  endpoint expands its selected bits further. Step-by-step navigation can expose
-  hidden endpoints. Cyclic hidden paths terminate using signal-and-bit state.
+## Components
 
-The command-line navigator supports numbered connections, `b` (back), `r` (return
-to the original root selection), and `q` (quit). Trace settings remain in
-`main.py`. Bit mappings appear in the path log. There is no multi-root bit menu.
+| Component | Owns |
+| --- | --- |
+| `netlist_json_parser.py` / `NetlistJsonParser` | Loading/lifecycle and entry-point methods |
+| `hierarchy_index.py` / `HierarchyIndex` | Module instances, signal/source lookup and relative path resolution |
+| `trace_engine.py` / `TraceEngine` | Signal exploration, bit refinement and path traversal |
+| `connectivity.py` / `Connectivity` | Shared wire matching, port links, cell lookup and constant identities |
+| `bfs_graph.py` / `BFSGraph` | Topology, centralized signal/cell model and refinement caches |
+| `navigator.py` | Commands, selection history, display and log-only reporting |
+
+`NetlistJsonParser` delegates to one hierarchy index and one trace engine; they
+share the module store. No instance/hierarchy data is copied between components.
+
+## Explicit selections
+
+`TraceSelection` is a frozen, slotted value containing `signal_id`, `mode`, and
+`bits`. Signal mode requires an empty bit set; bit mode requires a nonempty set
+of integer RTL indices. Invalid combinations fail immediately.
+
+- `TraceSelection("alu_unit.z1")` selects a whole signal for exploration.
+- `TraceSelection("alu_unit.z1", mode="bit", bits={3})` selects bit 3.
+- `TraceSelection.for_range(signal, 3, 0)` resolves an inclusive RTL range.
+- `TraceSelection.all_bits(signal)` explicitly selects all available bits.
+
+No tracing or navigation code uses `None` to mean both signal mode and all bits.
+Both public operations return `(edge_path, endpoint_selection)` entries; each
+endpoint and every navigation-history entry is a `TraceSelection`.
+
+Hidden intermediate signals expand automatically; visible endpoints stop until
+selected. `step_by_step=True` exposes hidden endpoints too. Cycles terminate in
+both modes, and forward/backward expansion state stays separate.
+
+## Storage and ownership
+
+- `NetlistModel` owns loaded `Signal` and `Cell` details. It is populated lazily.
+- `BFSNode` contains only a signal ID. One instance-qualified signal has one
+  node across selections. `graph.signal(node_id)` resolves centralized details.
+- `GraphEdge` holds signal IDs, kind, direction and an optional cell ID. There
+  are no copied cell flags or bit mappings. `graph.is_sequential(edge)` reads
+  centralized cell metadata.
+- `outgoing_edges` is the only topology store. `graph.edges` is a read-only
+  snapshot; refinement reuses the same edge objects.
+- `bit_mappings` owns calculated pairs. `graph.connections(selection)` returns
+  original edges in signal mode or `BitConnection` views in bit mode. Views
+  reference an existing edge and contain only filtered pairs.
+- `signal_expanded` and `bit_expanded` track different work. The queue carries
+  `(TraceSelection, direction)`. `graph.root_selection` is the original root
+  state. No separate root-mode/bit fields or tuple navigation state are stored.
+- Repeated bit selections reuse mappings; new selections calculate missing work.
+  Conservative signal branches stay available when returning to signal mode.
+
+## Compatibility
+
+The parser retains `start`, `refine`, `expand_signal`, `select_bits`, and
+`connection_paths` as adapters for older callers. Only these adapters translate
+the old bits-or-None/tuple representation. New code, the navigator and the
+benchmark use `start_trace`, `explore_signal`, `trace_bits`, and explicit
+`TraceSelection` values. The old `graph.root_id` / `root_bits` attributes are
+computed compatibility properties; new code uses `root_selection`.
+
+## Navigator
+
+Run `python main.py yosys=false` to reuse the configured netlist. With
+`bit_range=None` in `main.py`, navigation starts in signal mode. Commands:
+
+| Command | Action |
+| --- | --- |
+| A connection number | Move to the displayed endpoint |
+| `bits 3` | Refine bit 3 of the current signal |
+| `bits 3:0` | Refine a range of the current signal |
+| `bits all` | Refine all bits of the current signal |
+| `signal` | Return to signal-level exploration at the current signal |
+| `b` | Restore previous signal and mode/bit selection |
+| `r` | Restore the original root selection and clear history |
+| `q` | Quit |
+
+Trace settings remain in `main.py`. Import `navigate` from
+`rtl_netlist.navigator` to use `navigate(parser, graph)` with a parser and graph
+created through the API. Bit mappings appear only in bit mode;
+signal mode displays cells and signal endpoints.
+
+Every displayed traversal writes a log-only measurement summary containing the
+direction, mode, signal, elapsed milliseconds, newly created nodes and topology
+edges, new bit-pair count, graph totals, and displayed path count. Newly created
+`BFSNode` and `GraphEdge` objects are listed below that summary. Bit refinement
+can create mappings with zero new nodes/edges because it reuses topology.
+Cached traversal can report zero creations; the graph is not rebuilt.
+
+The first summary includes root graph creation and initial hidden expansion.
+Later summaries measure that navigation step's expansion and path discovery,
+including requested bit refinement. Timings exclude netlist loading, initial
+module selection, console/file reporting, and time waiting for user input.
+Metrics collect only operation-local creation events and are discarded after
+reporting; they do not take full graph copies or retain traversal history.
 
 ## Dependency limits
 
@@ -75,7 +153,14 @@ reopening the cache. Omit `--import-only` to also measure module reads and a
 temporary JSON export. Reports include sampled RSS and whether the cache was reused.
 
 Run `python -m unittest discover -s testing -p test_*.py`.
-Tests cover one root for full/range/single-bit traces, shared nodes, separate
+Run `python testing/trace_mode_benchmark.py Design/adder_4bit/yosys_file/netlist.json`
+to measure module-store opening, signal startup, first bit refinement, and cached
+refinement separately. Select other inputs with `--instance`, `--signal`,
+`--direction`, and `--bit`. Results go to `logs/trace_modes_benchmark_report.json`.
+These are wall-clock measurements and include OS caching effects.
+
+Tests cover deferred bit calculation, mode changes and navigation history,
+one root for full/range/single-bit traces, shared nodes, separate
 cell edges, incremental bit expansion, offsets/ascending declarations,
 forward/backward traversal, hierarchy and multiple instances, constants,
 hidden paths/cycles, visible endpoints, CLI back/root navigation, sequential

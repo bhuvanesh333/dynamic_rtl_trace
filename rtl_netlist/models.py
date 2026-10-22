@@ -27,6 +27,45 @@ class Signal:
     constant_value: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class TraceSelection:
+    """Explicit navigation state; bit mode always carries concrete RTL indices."""
+
+    signal_id: str
+    mode: Literal["signal", "bit"] = "signal"
+    bits: frozenset[int] = field(default_factory=frozenset)
+
+    def __post_init__(self):
+        if not isinstance(self.signal_id, str) or not self.signal_id:
+            raise ValueError("signal_id must be a nonempty string")
+        if self.mode not in {"signal", "bit"}:
+            raise ValueError("mode must be 'signal' or 'bit'")
+        if self.bits is None:
+            raise ValueError("Use explicit bit indices or TraceSelection.all_bits(signal)")
+        object.__setattr__(self, "bits", frozenset(self.bits))
+        if any(type(bit) is not int for bit in self.bits):
+            raise ValueError("Selected RTL indices must be integers")
+        if self.mode == "signal" and self.bits:
+            raise ValueError("Signal mode cannot contain selected bits")
+        if self.mode == "bit" and not self.bits:
+            raise ValueError("Bit mode requires at least one selected bit")
+
+    @classmethod
+    def all_bits(cls, signal: Signal):
+        return cls(signal.id, mode="bit", bits=frozenset(signal.bit_indices))
+
+    @classmethod
+    def for_range(cls, signal: Signal, high: int, low: int):
+        if type(high) is not int or type(low) is not int:
+            raise ValueError("A bit range requires two integer RTL indices")
+        lower, upper = sorted((high, low))
+        available = set(signal.bit_indices)
+        if not available or lower < min(available) or upper > max(available):
+            raise ValueError(f"Range {(high, low)} outside signal '{signal.id}'")
+        return cls(signal.id, mode="bit", bits=frozenset(
+            bit for bit in available if lower <= bit <= upper))
+
+
 @dataclass
 class CellPin:
     id: str
@@ -48,15 +87,54 @@ class Cell:
     is_submodule: bool = False
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
+class BFSNode:
+    """Lightweight graph node referencing a centralized Signal."""
+
+    signal_id: str
+
+
+@dataclass(frozen=True, slots=True)
 class GraphEdge:
+    """Signal topology only. Cell details and bit refinements have separate owners."""
     source: str
     target: str
     kind: str
     through_cell: str | None = None
-    sequential: bool = False
-    bit_pairs: frozenset[tuple[int, int]] = field(default_factory=frozenset)
     direction: str = "backward"
+
+    def target_selection(self) -> TraceSelection:
+        return TraceSelection(self.target)
+
+
+@dataclass(frozen=True, slots=True)
+class BitConnection:
+    """A selection-specific view referencing an existing topology edge."""
+    edge: GraphEdge
+    bit_pairs: frozenset[tuple[int, int]]
+
+    def target_selection(self) -> TraceSelection:
+        return TraceSelection(self.target, mode="bit", bits=frozenset(b for _, b in self.bit_pairs))
+
+    @property
+    def source(self):
+        return self.edge.source
+
+    @property
+    def target(self):
+        return self.edge.target
+
+    @property
+    def through_cell(self):
+        return self.edge.through_cell
+
+    @property
+    def direction(self):
+        return self.edge.direction
+
+    @property
+    def kind(self):
+        return self.edge.kind
 
 
 @dataclass

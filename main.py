@@ -7,6 +7,9 @@ import subprocess
 import sys
 from logger import logger, log_yosys_output, setup_logging
 from rtl_netlist.netlist_json_parser import NetlistJsonParser
+from rtl_netlist.traversal_metrics import TraversalMetrics
+from rtl_netlist.models import TraceSelection
+from rtl_netlist.navigator import navigate
 
 INPUT_JSON = Path(__file__).resolve().parent / "data" / "input.json"
 
@@ -28,6 +31,7 @@ def parse_arguments():
 
     args = parser.parse_args()
     return args.yosys == "yosys=true"
+
 
 
 def main(run_yosys=True):
@@ -187,16 +191,16 @@ def main(run_yosys=True):
     # Step 4: netlist.json (netlist) parsing
     # --------------------------------------------------
 
-    module = "top_earlgrey"
-    signal_name = "mio_in_i"
-    bit_range = None  # None: full signal; (n, n): single bit; (3, 0): range.
-    direction = "forward"
+    module = "alu_unit"
+    signal_name = "z1"
+    bit_range = (1, 1)  # None: signal mode; a range starts bit mode. Use 'bits all' later for all bits.
+    direction = "backward"
     with NetlistJsonParser.from_file(netlist_json_path=netlist_json) as netlist_json:
         netlist_json.build_module_hierarchy()
         matches = netlist_json.find_modules(
             module_name=module,
             signal_name=signal_name,
-            file_path=r"C:\Bhuvanesh\formal_tool\dynamic_rtl_trace\Design\Opentitan_rtl_and_csv\opentitan_build\src\lowrisc_systems_top_earlgrey_0.1\rtl\autogen\top_earlgrey.sv",
+            file_path=r"C:\Bhuvanesh\formal_tool\dynamic_rtl_trace\Design\adder_4bit\rtl\adder4bit.sv",
         )
 
         if not matches:
@@ -215,53 +219,14 @@ def main(run_yosys=True):
                     break
                 print("Invalid selection")
 
-        graph = netlist_json.start(instance_name=selected_instance, signal_name=signal_name,
-                                  direction=direction, bit_range=bit_range)
+        root_signal = netlist_json.search_signal(selected_instance, signal_name)
+        selection = (TraceSelection(root_signal.id) if bit_range is None else
+                     TraceSelection.for_range(root_signal, *bit_range))
+        initial_metrics = TraversalMetrics()
+        with initial_metrics:
+            graph = netlist_json.start_trace(selection, direction, observer=initial_metrics)
 
-        step_by_step = False  # False: follow hidden signals to visible endpoints.
-        current_state = (graph.root_id, graph.root_bits)
-        history = []
-
-        def label(signal_id, bits):
-            signal = graph.model.signals[signal_id]
-            if signal.constant_value is not None:
-                return signal.name
-            return signal_id + "[" + ",".join(map(str, sorted(bits))) + "]"
-
-        while True:
-            current_id, current_bits = current_state
-            paths = netlist_json.connection_paths(
-                graph, current_id, current_bits, direction, step_by_step)
-            logger.info("Current signal: %s", label(current_id, current_bits))
-            endpoints = []
-            for number, (path, endpoint) in enumerate(paths, start=1):
-                connection = label(path[0].source, {a for a, _ in path[0].bit_pairs})
-                for edge in path:
-                    mapping = ", ".join(f"{a}->{b}" for a, b in sorted(edge.bit_pairs))
-                    connection += (f" -> [{edge.through_cell or 'constant'}; bits {mapping}] -> "
-                                   + label(edge.target, {b for _, b in edge.bit_pairs}))
-                logger.info("%d. %s", number, connection)
-                endpoints.append(endpoint)
-            if not paths:
-                logger.info("End of this branch")
-            choice = input("Choose connection, b to go back, r for root, q to stop: ").strip().lower()
-            if choice == "q":
-                break
-            if choice == "r":
-                current_state = (graph.root_id, graph.root_bits)
-                history.clear()
-                continue
-            if choice == "b":
-                if history:
-                    current_state = history.pop()
-                else:
-                    logger.info("Already at root")
-                continue
-            if not choice.isdigit() or not 1 <= int(choice) <= len(endpoints):
-                logger.info("Invalid selection")
-                continue
-            history.append(current_state)
-            current_state = endpoints[int(choice) - 1]
+        navigate(netlist_json, graph, direction, initial_metrics=initial_metrics)
 
 if __name__ == "__main__":
     setup_logging()
