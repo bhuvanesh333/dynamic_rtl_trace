@@ -1,5 +1,6 @@
-"""Stream netlist modules to temporary disk storage and load them on demand."""
+﻿"""Stream modules into a reusable file cache and load them on demand."""
 
+import hashlib
 import json
 from collections import OrderedDict
 from collections.abc import Mapping
@@ -10,17 +11,20 @@ import ijson
 
 
 class IjsonModuleStore(Mapping):
-    """Dictionary-like module access with a bounded LRU cache.
+    """Disk-backed modules with a bounded LRU and persistent import index.
 
-    Import holds one complete module at a time, not the complete netlist.
-    Cache limits count modules, not bytes; a single huge module can still be large.
-    Temporary files live until close() or context-manager exit.
+    Only one complete module is parsed at a time. Hierarchy metadata is retained
+    in RAM, including forward references until module names are all known.
+    Set persistent=False for temporary storage removed by close(). Persistent
+    caches live beside the input in .ijson_cache unless cache_dir is supplied.
     """
 
-    def __init__(self, path, cache_size=2):
+    CACHE_VERSION = 1
+
+    def __init__(self, path, cache_size=2, *, persistent=True, cache_dir=None):
         if cache_size < 1:
             raise ValueError("cache_size must be at least 1")
-        path = Path(path)
+        path = Path(path).resolve()
         if not path.is_file():
             raise FileNotFoundError(f"Netlist file not found: {path}")
         if path.suffix.lower() != ".json":
@@ -29,40 +33,91 @@ class IjsonModuleStore(Mapping):
         self._cache = OrderedDict()
         self._paths = {}
         self.metadata = {}
-        self._directory = TemporaryDirectory(prefix="rtl_netlist_")
+        self._directory = None
         self._closed = False
+        self.cache_reused = False
+        signature = self._signature(path)
+        if persistent:
+            root = Path(cache_dir) if cache_dir else path.parent / ".ijson_cache"
+            root.mkdir(parents=True, exist_ok=True)
+            key = hashlib.sha256(json.dumps(signature, sort_keys=True).encode()).hexdigest()
+            self.cache_path = root / key
+            if self.cache_path.exists():
+                self._load_index(signature)
+                self.cache_reused = True
+                return
+            self._directory = TemporaryDirectory(prefix="building_", dir=root)
+        else:
+            self._directory = TemporaryDirectory(prefix="rtl_netlist_")
+            self.cache_path = Path(self._directory.name)
+        build_path = Path(self._directory.name)
         try:
             with path.open("rb") as source:
                 for name, module in ijson.kvitems(source, "modules", use_float=True):
                     if not isinstance(module, dict):
                         raise ValueError(f"Invalid module object: {name}")
-                    target = Path(self._directory.name) / f"{len(self._paths)}.json"
-                    with target.open("w", encoding="utf-8") as output:
-                        json.dump(module, output, ensure_ascii=False, separators=(",", ":"))
+                    target = build_path / f"{len(self._paths)}.json"
+                    target.write_text(json.dumps(module, ensure_ascii=False,
+                                                 separators=(",", ":")), encoding="utf-8")
                     self._paths[name] = target
-                    info = {
+                    self.metadata[name] = {
                         "attributes": module.get("attributes", {}),
-                        "cell_types": [(cell_name, cell.get("type"))
-                                       for cell_name, cell in module.get("cells", {}).items()],
+                        "cell_types": [(child, cell.get("type"))
+                                       for child, cell in module.get("cells", {}).items()],
                     }
-                    with target.with_suffix(".meta.json").open("w", encoding="utf-8") as output:
-                        json.dump(info, output, ensure_ascii=False)
-                    del info
                     del module
-            # Module names are now known. Retain only actual hierarchy links;
-            # primitive-cell metadata stays off the persistent in-memory index.
-            for name, target in self._paths.items():
-                with target.with_suffix(".meta.json").open("r", encoding="utf-8") as source:
-                    info = json.load(source)
+            # Resolve forward references in RAM; no metadata files or second disk pass.
+            for info in self.metadata.values():
                 info["cell_types"] = [(child, kind) for child, kind in info["cell_types"]
                                       if kind in self._paths]
-                self.metadata[name] = info
+            if self._signature(path) != signature:
+                raise RuntimeError("Netlist changed during import; retry with a stable input")
+            if persistent:
+                index = {"source": signature, "modules": {
+                    name: {"file": target.name, **self.metadata[name]}
+                    for name, target in self._paths.items()}}
+                (build_path / "index.json").write_text(
+                    json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                try:
+                    build_path.rename(self.cache_path)
+                except OSError:
+                    # Another importer may have published this same source concurrently.
+                    if not (self.cache_path / "index.json").is_file():
+                        raise
+                    self._load_index(signature)
+                else:
+                    self._paths = {name: self.cache_path / target.name
+                                   for name, target in self._paths.items()}
+                self._directory.cleanup()
+                self._directory = None
         except ijson.JSONError as exc:
             self.close()
             raise ValueError(f"Invalid JSON file: {path}: {exc}") from exc
         except Exception:
             self.close()
             raise
+
+    @classmethod
+    def _signature(cls, path):
+        stat = path.stat()
+        return {"version": cls.CACHE_VERSION, "path": str(path), "size": stat.st_size,
+                "mtime_ns": stat.st_mtime_ns, "ctime_ns": stat.st_ctime_ns}
+
+    def _load_index(self, signature):
+        with (self.cache_path / "index.json").open(encoding="utf-8") as source:
+            index = json.load(source)
+        if index["source"] != signature:
+            raise ValueError("Cache source signature mismatch")
+        for name, info in index["modules"].items():
+            filename = info["file"]
+            if not filename.endswith(".json") or not filename[:-5].isdigit():
+                raise ValueError("Invalid module cache filename")
+            target = self.cache_path / filename
+            if not target.is_file():
+                raise FileNotFoundError(f"Incomplete cache; remove {self.cache_path} and retry")
+            self._paths[name] = target
+            self.metadata[name] = {"attributes": info["attributes"],
+                                   "cell_types": [tuple(link) for link in info["cell_types"]]}
 
     def __getitem__(self, name):
         if self._closed:
@@ -89,7 +144,9 @@ class IjsonModuleStore(Mapping):
 
     def close(self):
         self._cache.clear()
-        self._directory.cleanup()
+        if self._directory is not None:
+            self._directory.cleanup()
+            self._directory = None
         self._closed = True
 
     def __enter__(self):

@@ -2,6 +2,7 @@
 venv/
 .venv/
 __pycache__/
+.ijson_cache/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
@@ -13,6 +14,7 @@ logs/
 *.log
 
 # Generated synthesis and simulation artifacts
+/Design/
 yosys_file/
 *.vcd
 *.fst

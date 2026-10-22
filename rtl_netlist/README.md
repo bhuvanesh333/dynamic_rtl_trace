@@ -55,6 +55,25 @@ retain the distinct RTL index numbering on each side.
 
 ## Verification
 
+`NetlistJsonParser.from_file()` uses a persistent file cache in `.ijson_cache/`
+beside the input netlist. The first open streams modules to individual JSON
+files and builds hierarchy metadata in memory; later opens read a single index.
+The cache key includes the resolved source path, size, nanosecond modification
+and creation times, and cache format version. This is a filesystem signature,
+not a content hash. Replacing or changing the input normally creates a new cache.
+Old cache generations remain on disk and can be removed when no store uses them.
+Only completed, unchanged-source imports are published; failed imports are cleaned
+up. Closing a persistent store releases its module LRU but retains disk files.
+
+Use `IjsonModuleStore(path, persistent=False)` for temporary files removed on
+close, or `cache_dir=...` to choose another persistent cache location. The module
+LRU remains bounded by `cache_size` (module count, not byte size). Hierarchy
+metadata is kept in RAM; a large module or hierarchy can still use significant RAM.
+
+Run `python testing/ijson_memory_test.py --import-only` to measure opening and
+reopening the cache. Omit `--import-only` to also measure module reads and a
+temporary JSON export. Reports include sampled RSS and whether the cache was reused.
+
 Run `python -m unittest discover -s testing -p test_*.py`.
 Tests cover one root for full/range/single-bit traces, shared nodes, separate
 cell edges, incremental bit expansion, offsets/ascending declarations,

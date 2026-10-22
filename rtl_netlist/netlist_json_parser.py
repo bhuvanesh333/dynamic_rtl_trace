@@ -39,11 +39,15 @@ class NetlistJsonParser:
     def __init__(self,netlist_data : dict):
         self.modules: Mapping = netlist_data.get("modules", {})
         self.hierarchy = HierarchyModel()
+        self.source_base_dir = None
 
     @classmethod
-    def from_file(cls, netlist_json_path: Path | str, cache_size=2) -> "NetlistJsonParser":
+    def from_file(cls, netlist_json_path: Path | str, cache_size=2, *, source_base_dir=None) -> "NetlistJsonParser":
         from rtl_netlist.ijson_loader import IjsonModuleStore
-        return cls({"modules": IjsonModuleStore(netlist_json_path, cache_size=cache_size)})
+        parser = cls({"modules": IjsonModuleStore(netlist_json_path, cache_size=cache_size)})
+        # main.py runs Yosys from the directory containing the netlist.
+        parser.source_base_dir = Path(source_base_dir).resolve() if source_base_dir is not None else Path(netlist_json_path).resolve().parent
+        return parser
 
     def close(self):
         close = getattr(self.modules, "close", None)
@@ -369,6 +373,12 @@ class NetlistJsonParser:
                     requested_path == source_path
                     or requested_path.endswith("/" + source_path)
                 )
+                if self.source_base_dir is not None:
+                    resolved_source = (self.source_base_dir / source_path).resolve()
+                    resolved_requested = Path(requested_path).resolve()
+                    if resolved_source == resolved_requested:
+                        path_matches = True
+                        source_path = resolved_source.as_posix()
 
             if not path_matches:
                 continue

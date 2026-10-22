@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 from logger import logger, log_yosys_output, setup_logging
 from rtl_netlist.netlist_json_parser import NetlistJsonParser
 
@@ -42,6 +43,7 @@ def main(run_yosys=True):
     sources = yosys_output_dir / "sources.f"
     netlist_ys = yosys_output_dir / "netlist.ys"
     netlist_json = yosys_output_dir / "netlist.json"
+    pending_json = yosys_output_dir / "netlist.pending.json"
 
     # Check paths
     if not rtl_folder.exists():
@@ -82,6 +84,7 @@ def main(run_yosys=True):
         include_dirs.update(file.parent.resolve() for file in rtl_folder.rglob("*.svh"))
 
         lines = [
+            "-D SYNTHESIS=1",
             *[
                 f'-I "{folder.as_posix()}"'
                 for folder in sorted(include_dirs)
@@ -103,12 +106,12 @@ def main(run_yosys=True):
     # --------------------------------------------------
 
         lines = [
-            f'read_slang --single-unit --no-proc --best-effort-hierarchy --error-limit 0 -f {sources.as_posix()}',
+            f'read_slang --single-unit --no-proc --best-effort-hierarchy --error-limit 0 -f {sources.name}',
             "hierarchy -auto-top",
-            'tee -o "gate_stats.txt" stat',
             "proc -noopt",
-            "memory_map",
-            f'write_json {netlist_json.as_posix()}'
+            "memory_collect",
+            f'tee -o "{(yosys_output_dir / "gate_stats.txt").as_posix()}" stat',
+            f'write_json "{pending_json.as_posix()}"'
         ]
 
         with open(netlist_ys, "w") as f:
@@ -139,28 +142,42 @@ def main(run_yosys=True):
             yosys_env.get("PATH", ""),
         ])
 
-        logger.info("Running Yosys...")
+        yosys_log = log_file.with_name(log_file.stem + ".yosys.log")
+        logger.info("Running Yosys; full output: %s", yosys_log)
+        print(f"Running Yosys. Output log: {yosys_log}", flush=True)
         import time
 
         a1 = time.perf_counter()
-        result = subprocess.run(
-            command,
-            cwd=rtl_folder,
-            env=yosys_env,
-            capture_output=True,
-            text=True
-        )
+        # Send bytes directly to disk: PIPE/text capture duplicates large logs in RAM.
+        pending_json.unlink(missing_ok=True)
+        with yosys_log.open("wb") as output_file:
+            result = subprocess.run(
+                command,
+                cwd=yosys_output_dir,
+                env=yosys_env,
+                stdout=output_file,
+                stderr=subprocess.STDOUT,
+            )
 
-        log_yosys_output(result.stdout, "stdout")
-        log_yosys_output(result.stderr, "stderr")
+        with yosys_log.open(encoding="utf-8", errors="replace") as output_file:
+            for line in output_file:
+                if any(word in line.lower() for word in (
+                    "warning:", "error:", "fatal:", "build failed", "std::bad_alloc"
+                )):
+                    log_yosys_output(line, "combined")
         if result.returncode != 0:
             logger.error("Yosys failed with exit code %s", result.returncode)
-            raise RuntimeError("Yosys execution failed")
+            raise RuntimeError(f"Yosys execution failed; see {yosys_log}")
+
+        if not pending_json.is_file() or pending_json.stat().st_size == 0:
+            raise RuntimeError(f"Yosys produced no netlist; see {yosys_log}")
+        pending_json.replace(netlist_json)
 
         logger.info("Yosys completed successfully.")
         a2 = time.perf_counter()
 
-        logger.info("Time taken to parse netlist.json: %.3f seconds", a2 - a1)
+        logger.info("Time taken to generate netlist.json: %.3f seconds", a2 - a1)
+        print(f"Generated: {netlist_json} ({netlist_json.stat().st_size:,} bytes)", flush=True)
     else:
         logger.info("Yosys disabled; reusing: %s", netlist_json)
 
@@ -170,16 +187,16 @@ def main(run_yosys=True):
     # Step 4: netlist.json (netlist) parsing
     # --------------------------------------------------
 
-    module = "alu_unit"
-    signal_name = "z1"
-    bit_range = (3,0)  # None: full signal; (n, n): single bit; (3, 0): range.
-    direction = "backward"
+    module = "top_earlgrey"
+    signal_name = "mio_in_i"
+    bit_range = None  # None: full signal; (n, n): single bit; (3, 0): range.
+    direction = "forward"
     with NetlistJsonParser.from_file(netlist_json_path=netlist_json) as netlist_json:
         netlist_json.build_module_hierarchy()
         matches = netlist_json.find_modules(
             module_name=module,
             signal_name=signal_name,
-            file_path="C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/adder_4bit/rtl/adder4bit.sv",
+            file_path=r"C:\Bhuvanesh\formal_tool\dynamic_rtl_trace\Design\Opentitan_rtl_and_csv\opentitan_build\src\lowrisc_systems_top_earlgrey_0.1\rtl\autogen\top_earlgrey.sv",
         )
 
         if not matches:
@@ -251,6 +268,7 @@ if __name__ == "__main__":
     run_yosys = parse_arguments()
     try:
         main(run_yosys=run_yosys)
-    except Exception:
+    except Exception as exc:
         logger.exception("Run failed")
+        print(f"Run failed: {exc}", file=sys.stderr)
         raise SystemExit(1)
