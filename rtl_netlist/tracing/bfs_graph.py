@@ -76,7 +76,7 @@ class BFSGraph:
 
     def connect_signal(self, source_id, next_signal, cell, direction, kind=None):
         self._edge(source_id, next_signal, cell, direction, kind)
-        if self.signal(next_signal.id).hidden:
+        if next_signal.hidden:
             self.queue.append((TraceSelection(next_signal.id), direction))
 
     def connect_bits(self, source_id, next_signal, cell, bit_pairs, direction, kind=None):
@@ -91,21 +91,22 @@ class BFSGraph:
         self.bit_mappings[edge] = old | added
         if self._observer is not None:
             self._observer.bits_created(added)
-        if self.signal(next_signal.id).hidden:
+        if next_signal.hidden:
             selection = TraceSelection(next_signal.id, mode="bit", bits=frozenset(b for _, b in added))
             self.queue.append((selection, direction))
 
     def signal(self, node_id: str) -> Signal:
-        return self.model.signals[self.nodes[node_id].signal_id]
+        return self.model.signals[node_id]
 
     def is_sequential(self, edge):
         return edge.through_cell is not None and self.model.cells[edge.through_cell].is_sequential
 
     def connections(self, selection: TraceSelection, direction=None):
         """Return topology or bit-filtered views according to the explicit mode."""
+        direction = direction or self.direction
         result = []
         for edge in self.outgoing_edges.get(selection.signal_id, {}).values():
-            if edge.direction != (direction or self.direction):
+            if edge.direction != direction:
                 continue
             if selection.mode == "signal":
                 result.append(edge)

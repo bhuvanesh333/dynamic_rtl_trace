@@ -6,10 +6,10 @@ from pathlib import Path
 import subprocess
 import sys
 from logger import logger, log_yosys_output, setup_logging
-from rtl_netlist.netlist_json_parser import NetlistJsonParser
-from rtl_netlist.traversal_metrics import TraversalMetrics
-from rtl_netlist.models import TraceSelection
-from rtl_netlist.navigator import navigate
+from rtl_netlist import NetlistJsonParser
+from rtl_netlist.cli.traversal_metrics import TraversalMetrics
+from rtl_netlist import TraceSelection
+from rtl_netlist.cli.navigator import navigate
 
 INPUT_JSON = Path(__file__).resolve().parent / "data" / "input.json"
 

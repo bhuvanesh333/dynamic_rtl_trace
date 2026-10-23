@@ -1,5 +1,7 @@
 import unittest
-from rtl_netlist.netlist_json_parser import NetlistJsonParser
+from unittest.mock import patch
+from rtl_netlist import TraceSelection
+from rtl_netlist import NetlistJsonParser
 
 
 def cell(kind, **pins):
@@ -13,7 +15,7 @@ def parser_for(netnames, cells):
 
 
 def mappings(graph, source, target):
-    return set().union(*(e.bit_pairs for e in graph.edges if e.source == source and e.target == target))
+    return set().union(*(pairs for e, pairs in graph.bit_mappings.items() if e.source == source and e.target == target))
 
 
 class SignalGraphTest(unittest.TestCase):
@@ -36,8 +38,8 @@ class SignalGraphTest(unittest.TestCase):
         self.assertEqual(mappings(graph, 'top.z', 'top.c'), {(3, 2)})
         self.assertEqual(graph.model.signals['top.z'].bit_indices, [0, 1, 2, 3])
         self.assertTrue(all('[' not in key for key in graph.model.signals))
-        self.assertEqual({e.target for e in graph.connections('top.z', {2})}, {'top.a', 'top.b'})
-        self.assertEqual({e.target for e in graph.connections('top.z', {3})}, {'top.a', 'top.c'})
+        self.assertEqual({e.target for e in graph.connections(TraceSelection('top.z', mode="bit", bits={2}))}, {'top.a', 'top.b'})
+        self.assertEqual({e.target for e in graph.connections(TraceSelection('top.z', mode="bit", bits={3}))}, {'top.a', 'top.c'})
         self.assertEqual({state for _, state in parser.connection_paths(graph, 'top.z', {2}, 'backward')},
                          {('top.a', frozenset({0})), ('top.b', frozenset({1}))})
 
@@ -46,11 +48,11 @@ class SignalGraphTest(unittest.TestCase):
         graph = parser.start('top', 'z', 'backward', (2, 2))
         self.assertEqual(set(graph.model.signals), {'top.z', 'top.a', 'top.b'})
         parser.expand_signal('top', 'z', graph, 'backward', active_bits={3})
-        self.assertEqual(graph.expanded[('top.z', 'backward')], {2, 3})
+        self.assertEqual(graph.bit_expanded[('top.z', 'backward')], {2, 3})
         self.assertEqual(len(graph.edges), 4)
         parser.expand_signal('top', 'z', graph, 'backward', active_bits={2, 3})
         self.assertEqual(len(graph.edges), 4)
-        full = parser.start('top', 'z', 'backward')
+        full = parser.start('top', 'z', 'backward', mode='bit')
         self.assertEqual(full.root_bits, {0, 1, 2, 3})
         self.assertEqual({e for e in full.edges if e.kind != 'constant'}, graph.edges)
 
@@ -68,7 +70,7 @@ class SignalGraphTest(unittest.TestCase):
                 parser.expand_signal('top', root, graph, direction, active_bits={4})
                 self.assertEqual(len(graph.edges), 1)
                 self.assertEqual(mappings(graph, f'top.{root}', f'top.{target}'), {(4, 4), (5, 5), (6, 6)})
-                self.assertEqual(graph.edges, set().union(*graph.outgoing_edges.values()))
+                self.assertEqual(graph.edges, set(e for outgoing in graph.outgoing_edges.values() for e in outgoing.values()))
 
     def test_hidden_signals_expand_new_bits_and_navigation_keeps_selection(self):
         parser = parser_for(
@@ -77,11 +79,11 @@ class SignalGraphTest(unittest.TestCase):
             {'one': cell('$buf', A=[20, 21], Y=[30, 31]),
              'two': cell('$buf', A=[10, 11], Y=[20, 21])})
         graph = parser.start('top', 'z', 'backward', (0, 0))
-        self.assertEqual(graph.expanded[('top.hidden', 'backward')], {0})
+        self.assertEqual(graph.bit_expanded[('top.hidden', 'backward')], {0})
         paths = parser.connection_paths(graph, 'top.z', {1}, 'backward')
         self.assertEqual(len(paths), 1)
         self.assertEqual(paths[0][1], ('top.a', frozenset({1})))
-        self.assertEqual(graph.expanded[('top.hidden', 'backward')], {0, 1})
+        self.assertEqual(graph.bit_expanded[('top.hidden', 'backward')], {0, 1})
         self.assertEqual(mappings(graph, 'top.hidden', 'top.a'), {(0, 0), (1, 1)})
         paths = parser.connection_paths(graph, 'top.z', {0}, 'backward')
         self.assertEqual(paths[0][1], ('top.a', frozenset({0})))
@@ -94,7 +96,7 @@ class SignalGraphTest(unittest.TestCase):
                              'two': cell('$buf', A=[10], Y=[20])})
         graph = parser.start('top', 'z', 'backward')
         self.assertNotIn('top.a', graph.model.signals)
-        self.assertNotIn(('top.mid', 'backward'), graph.expanded)
+        self.assertNotIn(('top.mid', 'backward'), graph.bit_expanded)
         parser.connection_paths(graph, 'top.mid', {0}, 'backward')
         self.assertIn('top.a', graph.model.signals)
 
@@ -147,9 +149,9 @@ class SignalGraphTest(unittest.TestCase):
     def test_constants_are_not_wires_and_alias_bits_keep_distinct_mappings(self):
         parser = parser_for({'z': {'bits': ['0', '1', 20, 20]}, 'a': {'bits': [10]}},
                             {'buf': cell('$buf', A=[10], Y=[20])})
-        graph = parser.start('top', 'z', 'backward')
+        graph = parser.start('top', 'z', 'backward', mode='bit')
         self.assertEqual(mappings(graph, 'top.z', 'top.a'), {(2, 0), (3, 0)})
-        edges = graph.connections('top.z', {0, 1})
+        edges = graph.connections(TraceSelection('top.z', mode="bit", bits={0, 1}))
         self.assertEqual(len(edges), 2)
         self.assertEqual({graph.model.signals[e.target].constant_value for e in edges}, {'0', '1'})
         self.assertTrue(all(e.kind == 'constant' for e in edges))
@@ -157,10 +159,10 @@ class SignalGraphTest(unittest.TestCase):
     def test_direction_tracking_is_independent(self):
         parser = parser_for({'a': {'bits': [10]}, 'z': {'bits': [20]}},
                             {'buf': cell('$buf', A=[10], Y=[20])})
-        graph = parser.start('top', 'z', 'backward')
+        graph = parser.start('top', 'z', 'backward', mode='bit')
         parser.expand_signal('top', 'z', graph, 'forward', active_bits={0})
-        self.assertEqual(len(graph.connections('top.z', {0}, 'backward')), 1)
-        self.assertEqual(graph.connections('top.z', {0}, 'forward'), [])
+        self.assertEqual(len(graph.connections(TraceSelection('top.z', mode="bit", bits={0}), 'backward')), 1)
+        self.assertEqual(graph.connections(TraceSelection('top.z', mode="bit", bits={0}), 'forward'), [])
 
     def test_sequential_metadata_and_data_lane_mapping(self):
         parser = parser_for({'d': {'bits': [10, 11]}, 'clk': {'bits': [12]},
@@ -169,7 +171,7 @@ class SignalGraphTest(unittest.TestCase):
         graph = parser.start('top', 'q', 'backward', (1, 1))
         self.assertEqual(mappings(graph, 'top.q', 'top.d'), {(1, 1)})
         self.assertEqual(mappings(graph, 'top.q', 'top.clk'), {(1, 0)})
-        self.assertTrue(all(e.sequential for e in graph.edges))
+        self.assertTrue(all(graph.is_sequential(e) for e in graph.edges))
 
     def test_cli_back_and_root_preserve_selected_bits(self):
         import json
@@ -183,11 +185,11 @@ class SignalGraphTest(unittest.TestCase):
             'netnames': {'a': {'bits': [10, 11, 12, 13]}, 'z1': {'bits': [20, 21, 22, 23]}},
             'cells': {'buf': cell('$buf', A=[10, 11, 12, 13], Y=[20, 21, 22, 23])}}}}
         seen = []
-        original = NetlistJsonParser.connection_paths
+        original = NetlistJsonParser.trace
 
-        def record(parser, graph, node, bits, direction, step_by_step=False):
-            seen.append((node, bits))
-            return original(parser, graph, node, bits, direction, step_by_step)
+        def record(parser, graph, selection, direction=None, *, step_by_step=False):
+            seen.append((selection.signal_id, selection.bits))
+            return original(parser, graph, selection, direction, step_by_step=step_by_step)
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -198,18 +200,19 @@ class SignalGraphTest(unittest.TestCase):
             with patch.object(runner, 'INPUT_JSON', config), \
                     patch.object(runner, 'setup_logging', return_value=root / 'run.log'), \
                     patch.object(runner, 'logger'), patch('builtins.print'), \
-                    patch('builtins.input', side_effect=['1', 'b', '1', 'r', 'invalid', 'q']), \
-                    patch.object(NetlistJsonParser, 'connection_paths', record):
+                    patch('builtins.input', side_effect=['bits 2:1', '1', 'b', '1', 'r', 'q']), \
+                    patch.object(NetlistJsonParser, 'trace', record):
                 runner.main(run_yosys=False)
         self.assertEqual([node for node, _ in seen],
-                         ['alu_unit.z1', 'alu_unit.a', 'alu_unit.z1', 'alu_unit.a', 'alu_unit.z1', 'alu_unit.z1'])
-        self.assertTrue(all(bits == seen[0][1] for _, bits in seen))
+                         ['alu_unit.z1', 'alu_unit.z1', 'alu_unit.a', 'alu_unit.z1', 'alu_unit.a', 'alu_unit.z1'])
+        self.assertEqual([bits for _, bits in seen],
+                         [frozenset({1}), *[frozenset({1, 2})] * 4, frozenset({1})])
 
     def test_streaming_cache_reload_matches_memory_graph(self):
         import json
         import tempfile
         from pathlib import Path
-        from rtl_netlist.ijson_loader import IjsonModuleStore
+        from rtl_netlist.loading.ijson_loader import IjsonModuleStore
 
         data = {'modules': {'top': {
             'netnames': {'a': {'bits': [10, 11]}, 'z': {'bits': [20, 21]}},
@@ -230,7 +233,7 @@ class SignalGraphTest(unittest.TestCase):
                     self.assertEqual(actual.model.signals, expected.model.signals)
                     parser.modules['other']  # Evict top and verify reload next iteration.
                     self.assertEqual(list(parser.modules._cache), ['other'])
-            self.assertFalse(temp_path.exists())
+            self.assertTrue(temp_path.exists())  # Persistent cache survives parser.close().
             with self.assertRaises(RuntimeError):
                 parser.modules['top']
             path.write_text('{"modules":{"top":{}}')
@@ -260,7 +263,7 @@ class SignalGraphTest(unittest.TestCase):
         self.assertIn(':pin:B:1:', constants[0].id)
         parser.expand_signal('top', 'z', graph, 'backward', active_bits={0})
         self.assertEqual({graph.model.signals[e.target].constant_value
-                          for e in graph.connections('top.z', {0})
+                          for e in graph.connections(TraceSelection('top.z', mode="bit", bits={0}))
                           if graph.model.signals[e.target].constant_value is not None}, {'0'})
 
     def test_hierarchy_constant_inputs_and_outputs(self):
@@ -276,6 +279,29 @@ class SignalGraphTest(unittest.TestCase):
         graph = parser.start('top.u', 'a', 'backward')
         self.assertEqual({graph.model.signals[e.target].constant_value for e in graph.edges}, {'0'})
         self.assertTrue(all(e.through_cell == 'top:cell:u' for e in graph.edges))
+
+    def test_trace_switches_modes_and_reuses_cached_mappings(self):
+        parser = self.example()
+        signal = TraceSelection('top.z')
+        graph = parser.start_trace(signal, 'backward')
+        self.assertEqual(graph.bit_mappings, {})
+        self.assertTrue(parser.trace(graph, signal))
+        self.assertEqual(graph.bit_mappings, {})
+
+        selected = TraceSelection.for_range(graph.signal('top.z'), 2, 2)
+        paths = parser.trace(graph, selected)
+        self.assertEqual({end.signal_id for _, end in paths}, {'top.a', 'top.b'})
+        self.assertTrue(all(end.mode == 'bit' for _, end in paths))
+        cached = dict(graph.bit_mappings)
+        with patch.object(parser.trace_engine, '_refine_bits',
+                                        side_effect=AssertionError('Recomputed cached bits')):
+            self.assertEqual(parser.trace(graph, selected), paths)
+            self.assertTrue(parser.trace(graph, signal))
+        self.assertEqual(graph.bit_mappings, cached)
+        with self.assertRaises(ValueError):
+            parser.explore_signal(graph, selected)
+        with self.assertRaises(ValueError):
+            parser.trace_bits(graph, signal)
 
     def test_validation(self):
         parser = self.example()

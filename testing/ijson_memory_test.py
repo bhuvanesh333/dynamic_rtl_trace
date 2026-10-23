@@ -15,7 +15,7 @@ import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from rtl_netlist.ijson_loader import IjsonModuleStore
+from rtl_netlist.loading.ijson_loader import IjsonModuleStore
 
 DEFAULT_INPUT = ROOT / "Design/Opentitan_rtl_and_csv/yosys_file/netlist.json"
 MIB = 1024 ** 2

@@ -1,7 +1,7 @@
 """Console navigation and log-only diagnostics, independent of netlist loading."""
 from logger import logger
 from rtl_netlist.models import TraceSelection
-from rtl_netlist.traversal_metrics import TraversalMetrics
+from rtl_netlist.cli.traversal_metrics import TraversalMetrics
 
 
 def report_traversal(metrics, graph, step, selection, direction, path_count):
@@ -48,9 +48,8 @@ def navigate(parser, graph, direction=None, step_by_step=False, *, initial_metri
     while True:
         metrics = initial_metrics if initial_metrics is not None else TraversalMetrics()
         initial_metrics = None
-        operation = parser.explore_signal if current.mode == 'signal' else parser.trace_bits
         with metrics, graph.observe(metrics):
-            paths = operation(graph, current, direction, step_by_step=step_by_step)
+            paths = parser.trace(graph, current, direction, step_by_step=step_by_step)
         step += 1
         report_traversal(metrics, graph, step, current, direction, len(paths))
         heading = f'Current: {label(graph, current)} | mode: {current.mode} | {direction}'

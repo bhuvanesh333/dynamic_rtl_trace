@@ -1,6 +1,6 @@
 """Incremental signal exploration and explicit, on-demand bit tracing."""
-from rtl_netlist.bfs_graph import BFSGraph
-from rtl_netlist.connectivity import Connectivity
+from rtl_netlist.tracing.bfs_graph import BFSGraph
+from rtl_netlist.tracing.connectivity import Connectivity
 from rtl_netlist.models import TraceSelection
 
 
@@ -33,12 +33,12 @@ class TraceEngine:
     def explore_signal(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):
         if selection.mode != "signal":
             raise ValueError("explore_signal requires a signal-mode selection")
-        return self._paths(graph, selection, direction or graph.direction, step_by_step)
+        return self.trace(graph, selection, direction, step_by_step=step_by_step)
 
     def trace_bits(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):
         if selection.mode != "bit":
             raise ValueError("trace_bits requires explicit selected bits")
-        return self._paths(graph, selection, direction or graph.direction, step_by_step)
+        return self.trace(graph, selection, direction, step_by_step=step_by_step)
 
     def _drain_queue(self, graph):
         while graph.queue:
@@ -61,7 +61,13 @@ class TraceEngine:
                 self._refine_bits(graph, current, pending, direction)
                 expanded.update(pending)
 
-    def _paths(self, graph, selection, direction, step_by_step):
+    def trace(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):
+        """Expand the selection and return paths to the next visible endpoints.
+
+        Signal selections discover topology; bit selections calculate only the
+        missing bit mappings. Hidden signals are followed automatically.
+        """
+        direction = direction or graph.direction
         self.validate_direction(direction)
         paths = []
         stack = [(selection, [], frozenset())]

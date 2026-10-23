@@ -29,7 +29,11 @@ class Signal:
 
 @dataclass(frozen=True, slots=True)
 class TraceSelection:
-    """Explicit navigation state; bit mode always carries concrete RTL indices."""
+    """What to trace: a whole signal, or a nonempty set of its RTL bits.
+
+    This is only a value; TraceEngine performs the actual traversal.
+    Signal mode discovers connections without calculating bit mappings.
+    """
 
     signal_id: str
     mode: Literal["signal", "bit"] = "signal"
@@ -59,7 +63,7 @@ class TraceSelection:
         if type(high) is not int or type(low) is not int:
             raise ValueError("A bit range requires two integer RTL indices")
         lower, upper = sorted((high, low))
-        available = set(signal.bit_indices)
+        available = signal.bit_indices
         if not available or lower < min(available) or upper > max(available):
             raise ValueError(f"Range {(high, low)} outside signal '{signal.id}'")
         return cls(signal.id, mode="bit", bits=frozenset(
@@ -90,7 +94,6 @@ class Cell:
 @dataclass(frozen=True, slots=True)
 class BFSNode:
     """Lightweight graph node referencing a centralized Signal."""
-
     signal_id: str
 
 

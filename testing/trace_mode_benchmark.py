@@ -7,8 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from rtl_netlist.netlist_json_parser import NetlistJsonParser
-from rtl_netlist.models import TraceSelection
+from rtl_netlist import NetlistJsonParser
+from rtl_netlist import TraceSelection
 from testing.ijson_memory_test import Measurement
 
 

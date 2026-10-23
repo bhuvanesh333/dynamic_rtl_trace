@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from rtl_netlist.ijson_loader import IjsonModuleStore
-from rtl_netlist.netlist_json_parser import NetlistJsonParser
+from rtl_netlist.loading.ijson_loader import IjsonModuleStore
+from rtl_netlist import NetlistJsonParser
 
 
 def module():
@@ -58,7 +58,7 @@ class IjsonLoaderTest(unittest.TestCase):
                     self.assertEqual(actual.model.signals, expected.model.signals)
                     self.assertIn("top.i", actual.model.signals)
                 disk_path = store._paths["top"]
-            self.assertFalse(disk_path.exists())
+            self.assertTrue(disk_path.exists())  # Persistent cache survives close().
             with self.assertRaises(RuntimeError):
                 store["top"]
 

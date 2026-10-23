@@ -4,35 +4,82 @@ Explore signal connectivity first, then trace explicit bits at any reached
 signal. Signal exploration never calculates RTL bit pairs.
 
 ```python
-from rtl_netlist.models import TraceSelection
-from rtl_netlist.netlist_json_parser import NetlistJsonParser
+from rtl_netlist import NetlistJsonParser, TraceSelection
 
 with NetlistJsonParser.from_file(netlist_path) as parser:
     root = TraceSelection("alu_unit.z1")
     graph = parser.start_trace(root, direction="backward")
-    paths = parser.explore_signal(graph, root)
+    paths = parser.trace(graph, root)
 
     # This may also be a signal reached after several navigation steps.
     bit3 = TraceSelection("alu_unit.z1", mode="bit", bits={3})
-    paths = parser.trace_bits(graph, bit3)
+    paths = parser.trace(graph, bit3)
 
     all_bits = TraceSelection.all_bits(graph.signal("alu_unit.z1"))
-    paths = parser.trace_bits(graph, all_bits)
+    paths = parser.trace(graph, all_bits)
 
     # Keep cached bit work while switching back to signal exploration.
-    paths = parser.explore_signal(graph, root)
+    paths = parser.trace(graph, root)
 ```
+
+## Read the flow in this order
+
+1. `TraceSelection` says **what** to trace: a signal or selected RTL bits.
+2. `parser.start_trace(selection, direction)` creates the graph and expands the root.
+3. `parser.trace(graph, selection)` expands uncached work and returns paths to endpoints.
+4. Select an endpoint and call `trace()` again to continue.
+
+```text
+navigator -> parser.trace() -> TraceEngine.trace()
+                                | expand missing signal/bit work
+                                | follow hidden connections
+                                v
+                           [(edge_path, endpoint_selection), ...]
+```
+
+Use `trace()` for either mode; callers do not need to choose an operation.
+`explore_signal()` and `trace_bits()` remain available when a caller wants to
+require a specific mode. Whole-signal exploration does not compute bit pairs;
+`all_bits()` explicitly requests that extra work. Expansion caches are kept
+when changing modes or going back in navigation.
+
+## Folder structure
+
+```text
+rtl_netlist/
+    __init__.py             # Public API: NetlistJsonParser, TraceSelection
+    models.py               # Shared data classes
+    netlist_json_parser.py   # Coordinates loading and tracing
+    loading/
+        ijson_loader.py     # Streaming JSON and disk cache
+        hierarchy_index.py  # Instance hierarchy and signal lookup
+    tracing/
+        trace_engine.py     # Traversal and bit refinement
+        connectivity.py     # Wire, cell and port matching
+        bfs_graph.py        # Graph and expansion caches
+    cli/
+        navigator.py        # Interactive commands and history
+        traversal_metrics.py # Operation measurements
+```
+
+Start with `models.py`, then `netlist_json_parser.py`, then
+`tracing/trace_engine.py`. The CLI uses the parser; tracing uses shared models
+and the loading index. Loading does not depend on the CLI or tracing.
+
+Application callers can use `from rtl_netlist import NetlistJsonParser,
+TraceSelection`. Internal modules now use the categorized paths below; update
+any external imports of moved modules to match these paths.
 
 ## Components
 
 | Component | Owns |
 | --- | --- |
 | `netlist_json_parser.py` / `NetlistJsonParser` | Loading/lifecycle and entry-point methods |
-| `hierarchy_index.py` / `HierarchyIndex` | Module instances, signal/source lookup and relative path resolution |
-| `trace_engine.py` / `TraceEngine` | Signal exploration, bit refinement and path traversal |
-| `connectivity.py` / `Connectivity` | Shared wire matching, port links, cell lookup and constant identities |
-| `bfs_graph.py` / `BFSGraph` | Topology, centralized signal/cell model and refinement caches |
-| `navigator.py` | Commands, selection history, display and log-only reporting |
+| `loading/hierarchy_index.py` / `HierarchyIndex` | Module instances, signal/source lookup and relative path resolution |
+| `tracing/trace_engine.py` / `TraceEngine` | Signal exploration, bit refinement and path traversal |
+| `tracing/connectivity.py` / `Connectivity` | Shared wire matching, port links, cell lookup and constant identities |
+| `tracing/bfs_graph.py` / `BFSGraph` | Topology, centralized signal/cell model and refinement caches |
+| `cli/navigator.py` | Commands, selection history, display and log-only reporting |
 
 `NetlistJsonParser` delegates to one hierarchy index and one trace engine; they
 share the module store. No instance/hierarchy data is copied between components.
@@ -101,7 +148,7 @@ Run `python main.py yosys=false` to reuse the configured netlist. With
 | `q` | Quit |
 
 Trace settings remain in `main.py`. Import `navigate` from
-`rtl_netlist.navigator` to use `navigate(parser, graph)` with a parser and graph
+`rtl_netlist.cli.navigator` to use `navigate(parser, graph)` with a parser and graph
 created through the API. Bit mappings appear only in bit mode;
 signal mode displays cells and signal endpoints.
 
