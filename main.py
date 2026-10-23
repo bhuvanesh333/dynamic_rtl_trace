@@ -234,12 +234,9 @@ def main(run_yosys=True):
                 if path:
                     paths.append(path)
                 return
-            print(paths)
-            print(connections)
             for edge in connections:
                 next_path = path + [edge]
                 next_signal = graph.model.signals[edge.target]
-                print(next_signal)
                 if step_by_step:
                     paths.append(next_path)
                 elif not next_signal.hidden:
