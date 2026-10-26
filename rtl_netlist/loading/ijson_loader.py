@@ -70,6 +70,7 @@ class IjsonModuleStore(Mapping):
             for info in self.metadata.values():
                 info["cell_types"] = [(child, kind) for child, kind in info["cell_types"]
                                       if kind in self._paths]
+                
             if self._signature(path) != signature:
                 raise RuntimeError("Netlist changed during import; retry with a stable input")
             if persistent:

@@ -22,26 +22,154 @@ with NetlistJsonParser.from_file(netlist_path) as parser:
     paths = parser.trace(graph, root)
 ```
 
-## Read the flow in this order
+## Beginner guide: what to understand first
 
-1. `TraceSelection` says **what** to trace: a signal or selected RTL bits.
-2. `parser.start_trace(selection, direction)` creates the graph and expands the root.
-3. `parser.trace(graph, selection)` expands uncached work and returns paths to endpoints.
-4. Select an endpoint and call `trace()` again to continue.
+Read the files in the order below. The aim is to understand one trace from
+selection to result before studying loading and cache details.
+
+### 1. Understand the purpose
+
+This tool follows structural connections in an RTL netlist.
 
 ```text
-navigator -> parser.trace() -> TraceEngine.trace()
-                                | expand missing signal/bit work
-                                | follow hidden connections
-                                v
-                           [(edge_path, endpoint_selection), ...]
+a ----> AND gate ----> z
+b ----> /
 ```
 
-Use `trace()` for either mode; callers do not need to choose an operation.
-`explore_signal()` and `trace_bits()` remain available when a caller wants to
-require a specific mode. Whole-signal exploration does not compute bit pairs;
-`all_bits()` explicitly requests that extra work. Expansion caches are kept
-when changing modes or going back in navigation.
+- Backward from `z`: find the signals feeding it (`a` and `b`).
+- Forward from `a`: find the signals it feeds (`z`).
+- Whole-signal mode: discover signal connections without calculating bit pairs.
+- Bit mode: calculate connections for specific RTL indices, such as `z[2]`.
+
+### 2. Read the shared data: models.py
+
+Open [models.py](models.py). Start with these classes:
+
+| Class | Question it answers |
+| --- | --- |
+| `Signal` | What signal is this, and which RTL bits belong to it? |
+| `TraceSelection` | Which signal or bits do I want to trace now? |
+| `GraphEdge` | Which two signals are connected, through which cell and direction? |
+| `BitConnection` | Which source bits map to which target bits on an edge? |
+| `NetlistModel` | Where are the discovered signal and cell details stored? |
+
+`TraceSelection` is a request value. It does not execute tracing.
+`TraceEngine` processes the request; `BFSGraph` stores connections and caches.
+
+### 3. Read the public entry point: netlist_json_parser.py
+
+Open [netlist_json_parser.py](netlist_json_parser.py). Follow only these methods
+on the first pass:
+
+1. `from_file()` prepares the disk-backed netlist module store.
+2. `__init__()` creates the hierarchy index and trace engine.
+3. `start_trace()` asks the engine to create and initially expand a graph.
+4. `trace()` asks the engine for paths from the current selection.
+
+This file coordinates the components. The tracing algorithm lives in the engine.
+Read the compatibility adapters (`start`, `refine`, `connection_paths`, etc.)
+after understanding the main API above.
+
+### 4. Read the algorithm: tracing/trace_engine.py
+
+Open [trace_engine.py](tracing/trace_engine.py) in this order:
+
+1. `start_trace()` resolves the selected signal and creates the graph.
+2. `trace()` collects paths to the next visible endpoints.
+3. `expand()` decides which work is missing from the cache.
+4. `_discover_signal()` discovers whole-signal connections.
+5. `_refine_bits()` calculates mappings for previously unexpanded bits.
+6. `_drain_queue()` expands queued hidden signals automatically.
+
+Visible signals become navigation choices. Hidden intermediate signals are
+followed automatically. `step_by_step=True` also exposes hidden endpoints.
+
+### 5. Read the stored state: tracing/bfs_graph.py
+
+Open [bfs_graph.py](tracing/bfs_graph.py). Focus on:
+
+- `register_signal()`: keep one graph node per signal ID.
+- `connect_signal()` / `connect_bits()`: store connections and queue hidden work.
+- `connections()`: return whole-signal edges or mappings filtered to selected bits.
+- `signal_expanded` / `bit_expanded`: remember completed work by signal and direction.
+
+Selecting a new bit calculates missing work. Selecting an already traced bit
+reuses cached mappings. Changing mode keeps the graph and its caches.
+
+### 6. Read how connections are matched: tracing/connectivity.py
+
+Open [connectivity.py](tracing/connectivity.py) once the engine flow is clear.
+Follow the helpers called by `_discover_signal()` and `_refine_bits()`.
+They match wires, map port positions across hierarchy boundaries, identify cells,
+and calculate supported bit dependencies.
+
+### 7. Read signal lookup, then file loading
+
+1. [hierarchy_index.py](loading/hierarchy_index.py): understand module instances,
+   instance-qualified signal IDs, and signal lookup.
+2. [ijson_loader.py](loading/ijson_loader.py): understand streamed JSON loading,
+   disk cache, and the bounded module cache.
+
+The hierarchy index answers **where the signal belongs**. The loader answers
+**how module data is read and cached**.
+
+### 8. Read the application and interactive navigation
+
+1. [main.py](../main.py): configuration, parser creation, root selection and startup.
+2. [navigator.py](cli/navigator.py): display paths, select endpoints, change bits,
+   and restore history with back/root commands.
+3. [traversal_metrics.py](cli/traversal_metrics.py): measure traversal time and
+   newly created graph objects.
+
+### 9. Use tests as worked examples
+
+Read [test_signal_graph.py](../testing/test_signal_graph.py), starting with
+`parser_for()` and `example()` for small netlists. Then read
+`test_trace_switches_modes_and_reuses_cached_mappings()` to see signal mode,
+bit mode and cache reuse together. Other cases cover hierarchy, constants,
+hidden paths, cycles and navigation.
+
+## Follow one complete trace
+
+```python
+from rtl_netlist import NetlistJsonParser, TraceSelection
+
+with NetlistJsonParser.from_file("netlist.json") as parser:
+    selection = TraceSelection("top.z")
+    graph = parser.start_trace(selection, "backward")
+    paths = parser.trace(graph, selection)
+
+    for edge_path, endpoint in paths:
+        print(endpoint.signal_id, len(edge_path))
+
+    # Request one bit on the same graph.
+    bit2 = TraceSelection("top.z", mode="bit", bits={2})
+    bit_paths = parser.trace(graph, bit2)
+```
+
+Replace the file path and signal ID with values from your netlist; the bit
+selection also requires bit 2 to exist on that signal.
+
+```text
+TraceSelection("top.z")
+    -> parser.start_trace(): resolve root, create graph, expand initial work
+    -> parser.trace(): expand missing work and follow hidden connections
+    -> [(edge_path, endpoint_selection), ...]
+    -> select an endpoint and call parser.trace() again to continue
+```
+
+Each result has two parts: `edge_path` is the sequence of connections followed;
+`endpoint_selection` is the signal or bits reached. To continue one branch:
+
+```python
+# Inside the parser context above, after obtaining paths:
+if paths:
+    edge_path, endpoint = paths[0]
+    next_paths = parser.trace(graph, endpoint)
+```
+
+Use `trace()` for either mode. `explore_signal()` and `trace_bits()` are also
+available when the caller wants to require one specific mode.
 
 ## Folder structure
 

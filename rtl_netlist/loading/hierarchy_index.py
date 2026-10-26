@@ -120,7 +120,7 @@ class HierarchyIndex:
     def build(self) -> HierarchyModel:
         """Index module instances without reading ports or signal connectivity.
 
-        Uses lightweight metadata from the streaming loader when available.
+        Requires lightweight metadata from the module store.
         """
         hierarchy = HierarchyModel()
         children_by_type = {}
@@ -128,13 +128,7 @@ class HierarchyIndex:
 
         metadata = getattr(self.modules, "metadata", None)
         if metadata is None:
-            metadata = {
-                name: {"attributes": module.get("attributes", {}),
-                       "cell_types": [(cell_name, cell.get("type"))
-                                      for cell_name, cell in module.get("cells", {}).items()
-                                      if cell.get("type") in self.modules]}
-                for name, module in self.modules.items()
-            }
+            raise ValueError("Hierarchy building requires module metadata; metadata is missing or None")
 
         for module_type, info in metadata.items():
             children = info["cell_types"]

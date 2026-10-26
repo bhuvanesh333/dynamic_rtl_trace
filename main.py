@@ -47,7 +47,6 @@ def main(run_yosys=True):
     sources = yosys_output_dir / "sources.f"
     netlist_ys = yosys_output_dir / "netlist.ys"
     netlist_json = yosys_output_dir / "netlist.json"
-    pending_json = yosys_output_dir / "netlist.pending.json"
 
     # Check paths
     if not rtl_folder.exists():
@@ -115,7 +114,7 @@ def main(run_yosys=True):
             "proc -noopt",
             "memory_collect",
             f'tee -o "{(yosys_output_dir / "gate_stats.txt").as_posix()}" stat',
-            f'write_json "{pending_json.as_posix()}"'
+            f'write_json "{netlist_json.as_posix()}"'
         ]
 
         with open(netlist_ys, "w") as f:
@@ -153,7 +152,6 @@ def main(run_yosys=True):
 
         a1 = time.perf_counter()
         # Send bytes directly to disk: PIPE/text capture duplicates large logs in RAM.
-        pending_json.unlink(missing_ok=True)
         with yosys_log.open("wb") as output_file:
             result = subprocess.run(
                 command,
@@ -173,9 +171,8 @@ def main(run_yosys=True):
             logger.error("Yosys failed with exit code %s", result.returncode)
             raise RuntimeError(f"Yosys execution failed; see {yosys_log}")
 
-        if not pending_json.is_file() or pending_json.stat().st_size == 0:
+        if not netlist_json.is_file() or netlist_json.stat().st_size == 0:
             raise RuntimeError(f"Yosys produced no netlist; see {yosys_log}")
-        pending_json.replace(netlist_json)
 
         logger.info("Yosys completed successfully.")
         a2 = time.perf_counter()
