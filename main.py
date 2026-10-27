@@ -21,7 +21,7 @@ def parse_arguments():
     parser.add_argument(
         "yosys",
         nargs="?",
-        default="yosys=true",
+        default=None,
         choices=("yosys=true", "yosys=false"),
         help=(
             "yosys=true runs Yosys (default); yosys=false reuses the existing "
@@ -29,20 +29,90 @@ def parse_arguments():
         )
         )
 
+    parser.add_argument("--config", type=Path, help="JSON input file; CLI arguments override JSON values. Relative paths use the current working directory.")
+    parser.add_argument("--rtl-workspace", type=Path)
+    parser.add_argument("--yosys-output", type=Path,
+                        help="Output directory (default: RTL workspace parent / yosys_file)")
+    parser.add_argument("--yosys-executable", type=Path,
+                        help="Yosys executable (default: data/input.json yosys.executable)")
+    parser.add_argument("--module")
+    parser.add_argument("--view", choices=("paths", "graph"), help="Display paths (default) or graph JSON")
+    parser.add_argument("--signal-name")
+    parser.add_argument("--bit-range", help="HIGH:LOW or None (default: None)")
+    parser.add_argument("--direction", choices=("forward", "backward"))
     args = parser.parse_args()
-    return args.yosys == "yosys=true"
+    if args.config is not None:
+        try:
+            with args.config.open(encoding="utf-8") as file:
+                config = json.load(file)
+            if not isinstance(config, dict):
+                raise ValueError("Config must be a JSON object")
+            rtl = config.get("rtl", {})
+            yosys = config.get("yosys", {})
+            if not isinstance(rtl, dict) or not isinstance(yosys, dict):
+                raise ValueError("rtl and yosys must be JSON objects")
+            defaults = {
+                "rtl_workspace": rtl.get("workspace"),
+                "yosys_output": yosys.get("output"),
+                "yosys_executable": yosys.get("executable"),
+                "module": config.get("module"),
+                "signal_name": config.get("signal_name"),
+                "bit_range": config.get("bit_range"),
+                "direction": config.get("direction"),
+                "view": config.get("view"),
+            }
+            for name, value in defaults.items():
+                if getattr(args, name) is None:
+                    setattr(args, name, value)
+            if args.yosys is None:
+                enabled = yosys.get("enabled", True)
+                if not isinstance(enabled, bool):
+                    raise ValueError("yosys.enabled must be true or false")
+                args.yosys = "yosys=true" if enabled else "yosys=false"
+        except (OSError, ValueError) as exc:
+            parser.error(f"Cannot load config: {exc}")
+    args.yosys = args.yosys or "yosys=true"
+    args.view = args.view or "paths"
+    if args.view not in ("paths", "graph"):
+        parser.error("view must be paths or graph")
+    for name in ("rtl_workspace", "module", "signal_name", "direction"):
+        if not isinstance(getattr(args, name), (str, Path)) or not str(getattr(args, name)).strip():
+            parser.error(f"Provide --{name.replace('_', '-')} or its value in --config")
+    if args.direction not in ("forward", "backward"):
+        parser.error("direction must be forward or backward")
+    for name in ("rtl_workspace", "yosys_output", "yosys_executable"):
+        value = getattr(args, name)
+        if value is not None:
+            if not isinstance(value, (str, Path)) or not str(value).strip():
+                parser.error(f"{name} must be a nonempty path")
+            setattr(args, name, Path(value))
+    if args.bit_range is None or str(args.bit_range).lower() == "none":
+        args.bit_range = None
+    else:
+        try:
+            high, low = str(args.bit_range).split(":")
+            args.bit_range = (int(high), int(low))
+            if args.bit_range[0] < args.bit_range[1]:
+                raise ValueError("HIGH must be >= LOW")
+        except ValueError:
+            parser.error("--bit-range must be HIGH:LOW or None")
+    return args
 
 
 
-def main(run_yosys=True):
+def main(*, run_yosys, rtl_workspace, yosys_output=None, yosys_executable=None,
+         module, signal_name, bit_range, direction, view="paths"):
     log_file = setup_logging()
     logger.info("Starting run (yosys=%s); log: %s", run_yosys, log_file)
-    with open(INPUT_JSON, "r") as input_file:
-        input_json_data = json.load(input_file)
-
-    rtl_folder = Path(input_json_data["rtl"]["workspace"])
-    yosys_exe_path = Path(input_json_data["yosys"]["executable"])
-    yosys_output_dir = Path(input_json_data["yosys"]["output"])
+    rtl_folder = Path(rtl_workspace).resolve()
+    yosys_output_dir = (Path(yosys_output).resolve() if yosys_output is not None
+                        else rtl_folder.parent / "yosys_file")
+    yosys_exe_path = None
+    if run_yosys:
+        if yosys_executable is None:
+            with open(INPUT_JSON, "r") as input_file:
+                yosys_executable = json.load(input_file)["yosys"]["executable"]
+        yosys_exe_path = Path(yosys_executable).resolve()
 
     sources = yosys_output_dir / "sources.f"
     netlist_ys = yosys_output_dir / "netlist.ys"
@@ -70,6 +140,7 @@ def main(run_yosys=True):
             source_text = sv_file.read_text(encoding="utf-8", errors="strict")
             for include_name in re.findall(r'^\s*`include\s+"([^"]+)"', source_text, re.MULTILINE):
                 included_path = (sv_file.parent / include_name).resolve()
+                print(included_path)
                 if included_path.exists():
                     included_files.add(included_path)
 
@@ -188,17 +259,19 @@ def main(run_yosys=True):
     # Step 4: netlist.json (netlist) parsing
     # --------------------------------------------------
 
-    module = "alu_unit"
-    signal_name = "z1"
-    bit_range = (1, 1)  # None: signal mode; a range starts bit mode. Use 'bits all' later for all bits.
-    direction = "backward"
-    with NetlistJsonParser.from_file(netlist_json_path=netlist_json) as netlist_json:
-        netlist_json.build_module_hierarchy()
-        matches = netlist_json.find_modules(
-            module_name=module,
-            signal_name=signal_name,
-            file_path=r"C:\Bhuvanesh\formal_tool\dynamic_rtl_trace\Design\adder_4bit\rtl\adder4bit.sv",
-        )
+    with NetlistJsonParser.from_file(
+        netlist_json_path=netlist_json, source_base_dir=rtl_folder,
+    ) as netlist_json:
+        hierarchy = netlist_json.build_module_hierarchy()
+        instances = ([module] if module in hierarchy.instances else
+                     hierarchy.instances_by_rtl_name.get(module, []))
+        matches = []
+        for instance_path in instances:
+            instance = hierarchy.instances[instance_path]
+            data = netlist_json.modules[instance.module_type]
+            if signal_name in data.get("netnames", {}) or signal_name in data.get("ports", {}):
+                matches.append({"instance_path": instance_path, "module": instance.module_type,
+                                "file_path": instance.source_file, "line": instance.source_line})
 
         if not matches:
             raise ValueError(f"No matching module and signal found: {module}.{signal_name}")
@@ -223,13 +296,16 @@ def main(run_yosys=True):
         with initial_metrics:
             graph = netlist_json.start_trace(selection, direction, observer=initial_metrics)
 
-        navigate(netlist_json, graph, direction, initial_metrics=initial_metrics)
+        navigate(netlist_json, graph, direction, initial_metrics=initial_metrics, view=view)
 
 if __name__ == "__main__":
     setup_logging()
-    run_yosys = parse_arguments()
+    args = parse_arguments()
     try:
-        main(run_yosys=run_yosys)
+        main(run_yosys=args.yosys == "yosys=true", rtl_workspace=args.rtl_workspace,
+             yosys_output=args.yosys_output, module=args.module, signal_name=args.signal_name,
+             bit_range=args.bit_range, direction=args.direction,
+             yosys_executable=args.yosys_executable, view=args.view)
     except Exception as exc:
         logger.exception("Run failed")
         print(f"Run failed: {exc}", file=sys.stderr)

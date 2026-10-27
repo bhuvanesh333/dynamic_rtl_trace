@@ -3,7 +3,12 @@
         "workspace": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/adder_4bit/rtl"
     },
     "yosys": {
+        "enabled": true,
         "executable": "C:/Users/Bhuvanesh/Downloads/oss-cad-suite-windows-x64-20260904/oss-cad-suite-windows-x64-20260904/oss-cad-suite/bin/yosys.exe",
         "output": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/adder_4bit/yosys_file"
-    }
+    },
+    "module": "alu_unit",
+    "signal_name": "z1",
+    "bit_range": "None",
+    "direction": "backward"
 }

@@ -1,5 +1,25 @@
 # Signal exploration and on-demand bit refinement
 
+## CLI display views
+
+Use `--view paths` (the default) for numbered connection paths, or `--view graph`
+to print graph JSON after each navigation step. The same option is available as
+`"view": "graph"` in the JSON config. Navigation commands work in either view;
+in graph view, select a connection using its `paths[].number`.
+
+Graph output includes sorted accumulated `nodes` (including hidden flags),
+`edges` (cell IDs, cell types, directions, and cached bit mappings), and separate
+current-selection `paths`. Cached topology and bit pairs may include previous
+selections. The `paths` field describes the current trace to the next visible
+endpoints, including intermediate hidden signals. Bit-mode path edges contain
+the current selection's `bit_pairs`; whole-signal paths do not calculate them.
+Edge source and target follow traversal order, including backward traces.
+This view prints the graph discovered so far, rather than the entire netlist.
+
+The display methods are `print_paths()` and `print_graph()` in
+`rtl_netlist.cli.navigator`. `graph_snapshot()` returns the same structured
+dictionary without printing, for node/edge assertions in API-based tests.
+
 Explore signal connectivity first, then trace explicit bits at any reached
 signal. Signal exploration never calculates RTL bit pairs.
 

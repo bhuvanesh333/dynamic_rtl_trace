@@ -22,10 +22,9 @@ yosys_file/
 *.vvp
 /Design/calibration_design/sim/work/
 /Design/calibration_design/sim/transcript
-/testing/cell_gate_output/
 
 # Downloaded local tools
-/testing/tools/
+/Demo/
 
 # Local secrets and editor/OS temporary files
 .env

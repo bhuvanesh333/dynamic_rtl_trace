@@ -1,0 +1,24 @@
+{
+  "test_id": "TC001",
+  "arguments": {
+    "yosys": true,
+    "rtl_workspace": "Design/adder_4bit/rtl",
+    "module": "alu_unit",
+    "signal_name": "z1",
+    "bit_range": "None",
+    "direction": "backward"
+  },
+  "timeout_seconds": 120,
+  "steps": [
+    {
+      "input": "bits 2"
+    },
+    {
+      "input": "signal"
+    },
+    {
+      "input": "q"
+    }
+  ],
+  "expected_exit_code": 0
+}
