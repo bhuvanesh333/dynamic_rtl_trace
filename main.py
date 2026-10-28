@@ -29,7 +29,7 @@ def parse_arguments():
         )
         )
 
-    parser.add_argument("--config", type=Path, help="JSON input file; CLI arguments override JSON values. Relative paths use the current working directory.")
+    parser.add_argument("--config", type=Path, help="JSON config or test-case file (arguments only); CLI arguments override JSON values. Relative paths use the current working directory.")
     parser.add_argument("--rtl-workspace", type=Path)
     parser.add_argument("--yosys-output", type=Path,
                         help="Output directory (default: RTL workspace parent / yosys_file)")
@@ -47,6 +47,19 @@ def parse_arguments():
                 config = json.load(file)
             if not isinstance(config, dict):
                 raise ValueError("Config must be a JSON object")
+            if "arguments" in config:
+                arguments = config["arguments"]
+                if not isinstance(arguments, dict):
+                    raise ValueError("arguments must be a JSON object")
+                config = {
+                    **arguments,
+                    "rtl": {"workspace": arguments.get("rtl_workspace")},
+                    "yosys": {
+                        "enabled": arguments.get("yosys", True),
+                        "output": arguments.get("yosys_output"),
+                        "executable": arguments.get("yosys_executable"),
+                    },
+                }
             rtl = config.get("rtl", {})
             yosys = config.get("yosys", {})
             if not isinstance(rtl, dict) or not isinstance(yosys, dict):

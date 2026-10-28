@@ -2,6 +2,8 @@
 import argparse
 import difflib
 import hashlib
+from datetime import datetime, timedelta, timezone
+from html import escape
 import json
 import os
 from pathlib import Path
@@ -11,15 +13,52 @@ import sys
 import threading
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
-CASES = Path(__file__).with_name('cases')
-RESULTS = Path(__file__).with_name('results')
+BASE = Path(__file__).resolve().parents[1]
+ROOT = BASE.parent
+CASES = BASE / 'cases'
+RESULTS = BASE / 'results'
+
+
+def update_html_report():
+    """Refresh the test-plan section of the existing HTML guide."""
+    rows = []
+    for file in sorted(CASES.glob('*/*.json')):
+        if file.parent.name != file.stem:
+            continue
+        case = json.loads(file.read_text(encoding='utf-8'))
+        result_file = RESULTS / case['test_id'] / 'result.json'
+        result = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
+        checks = {item['step']: item for item in result.get('checkpoints', [])}
+        for number, step in enumerate(case['steps'], 1):
+            check = checks.get(number, {})
+            values = [case['test_id'], case.get('title', ''),
+                      step.get('checkpoint', f'CP{number:02d}'),
+                      ', '.join(step.get('covers', [])), step.get('description', ''),
+                      step['input'], check.get('status', 'NOT RUN'),
+                      result.get('completed_at', '—')]
+            rows.append('<tr>' + ''.join('<td>' + escape(str(v)) + '</td>' for v in values) + '</tr>')
+    section = '''<!-- TEST_PLAN_START -->
+<section><h2>Graph test plan and status</h2>
+<p>Each test describes one workflow. Checkpoints identify the features checked before sending the next runtime input.</p>
+<p>PASS means the graph matched the approved expectation. RECORDED means captured for review; it does not verify correctness. NOT RUN means no checkpoint result is available. Status is refreshed by the runner; reload this page after a run.</p>
+<div class="table-wrap"><table><thead><tr><th>Test</th><th>Purpose</th><th>Checkpoint</th><th>Features</th><th>Checks</th><th>Next input</th><th>Status</th><th>Run time (IST)</th></tr></thead><tbody>'''
+    section += ''.join(rows) + '</tbody></table></div></section>\n<!-- TEST_PLAN_END -->'
+    page = ROOT / 'main_usage.html'
+    if page.exists():
+        text = page.read_text(encoding='utf-8')
+        start = text.find('<!-- TEST_PLAN_START -->')
+        end = text.find('<!-- TEST_PLAN_END -->')
+        if start >= 0 and end >= start:
+            text = text[:start] + section + text[end + len('<!-- TEST_PLAN_END -->'):]
+        else:
+            text = text.replace('</main>', section + '\n</main>')
+        page.write_text(text, encoding='utf-8')
 
 
 def expected_path(file, step, number):
     path = (Path(file).parent / step.get('expected_file',
             f'expected/{Path(file).stem}_step{number}.json')).resolve()
-    if Path(__file__).resolve().parent not in path.parents:
+    if BASE not in path.parents:
         raise ValueError('Expected files must stay inside testing_env')
     return path
 
@@ -77,7 +116,7 @@ def run_case(file, record=False):
     folder.mkdir(parents=True, exist_ok=True)
     if record:
         (folder / 'candidate_expected.json').unlink(missing_ok=True)
-    result = {'test_id': name, 'passed': False, 'command': command}
+    result = {'test_id': name, 'passed': False, 'command': command, 'checkpoints': []}
     snapshots, transcript, expectations = [], [], []
     events = queue.Queue()
     process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
@@ -100,6 +139,8 @@ def run_case(file, record=False):
     try:
         for number, step in enumerate(case['steps'], 1):
             result['step'] = number
+            checkpoint = {'step': number, 'status': 'FAIL'}
+            result['checkpoints'].append(checkpoint)
             prompt = step.get('wait_for', 'q quit: ')
             if not isinstance(prompt, str) or not prompt:
                 raise ValueError('wait_for must be nonempty text')
@@ -127,6 +168,7 @@ def run_case(file, record=False):
                     expected = json.loads(expected_path(file, step, number).read_text(encoding='utf-8'))
                     expectations.append({'step': number, 'graph': expected})
                     compare(graph, expected)
+            checkpoint['status'] = 'RECORDED' if record else 'PASS'
             process.stdin.write(str(step['input']) + '\n')
             process.stdin.flush()
         process.stdin.close()
@@ -150,6 +192,9 @@ def run_case(file, record=False):
             process.stdin.close()
         process.stdout.close()
         result['exit_code'] = process.returncode
+        result['completed_at'] = datetime.now(timezone(timedelta(hours=5, minutes=30))).isoformat(timespec='seconds')
+        if not result['passed'] and result['checkpoints']:
+            result['checkpoints'][-1]['status'] = 'FAIL'
         (folder / 'actual.json').write_text(json.dumps(snapshots, indent=2), encoding='utf-8')
         (folder / 'expected.json').write_text(json.dumps([
             item for item in expectations
@@ -170,6 +215,9 @@ def run_case(file, record=False):
                 }, indent=2), encoding='utf-8')
         (folder / 'result.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
         (folder / 'console.log').write_text(''.join(transcript), encoding='utf-8')
+        update_html_report()
+        from generate_test_plan import generate
+        generate(file.resolve().parent)
     return result
 
 

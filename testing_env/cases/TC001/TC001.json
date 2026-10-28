@@ -2,23 +2,49 @@
   "test_id": "TC001",
   "arguments": {
     "yosys": true,
-    "rtl_workspace": "Design/adder_4bit/rtl",
-    "module": "alu_unit",
-    "signal_name": "z1",
+    "rtl_workspace": "Design/test_designs/bitwise/bitwise_and/rtl",
+    "module": "bitwise_and",
+    "signal_name": "a",
     "bit_range": "None",
-    "direction": "backward"
+    "direction": "forward"
   },
   "timeout_seconds": 120,
   "steps": [
     {
-      "input": "bits 2"
+      "input": "signal",
+      "checkpoint": "CP00",
+      "description": "Initial state before navigation: current signal is bitwise_and.a, mode is signal, selected bits are empty, and direction is forward. Display initial reachable paths without selecting a connection.",
+      "covers": [
+        "initial_state",
+        "signal_mode",
+        "forward_trace"
+      ],
+      "comments": "",
+      "expected_file": "expected/TC001_initial.json"
     },
     {
-      "input": "signal"
+      "input": "1",
+      "checkpoint": "CP01",
+      "description": "Verify whole-signal paths from input a before selecting connection 1.",
+      "covers": [
+        "forward_trace",
+        "hidden_signals",
+        "cell_connectivity"
+      ],
+      "comments": "",
+      "expected_file": "expected/TC001_step1.json"
     },
     {
-      "input": "q"
+      "input": "q",
+      "checkpoint": "CP02",
+      "description": "Verify the selected output endpoint and terminal branch before quitting.",
+      "covers": [
+        "Exit_check"
+      ],
+      "comments": "",
+      "expected_file": "expected/TC001_step2.json"
     }
   ],
-  "expected_exit_code": 0
+  "title": "Forward trace with signal and exit check",
+  "description": ""
 }

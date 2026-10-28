@@ -75,6 +75,12 @@
   "bit_range": "None",
   "direction": "backward"
 }</code></pre>
+<!-- TEST_PLAN_START -->
+<section><h2>Graph test plan and status</h2>
+<p>Each test describes one workflow. Checkpoints identify the features checked before sending the next runtime input.</p>
+<p>PASS means the graph matched the approved expectation. RECORDED means captured for review; it does not verify correctness. NOT RUN means no checkpoint result is available. Status is refreshed by the runner; reload this page after a run.</p>
+<div class="table-wrap"><table><thead><tr><th>Test</th><th>Purpose</th><th>Checkpoint</th><th>Features</th><th>Checks</th><th>Next input</th><th>Status</th><th>Run time (IST)</th></tr></thead><tbody><tr><td>TC001</td><td>Forward trace with signal and exit check</td><td>CP00</td><td>initial_state, signal_mode, forward_trace</td><td>Initial state before navigation: current signal is bitwise_and.a, mode is signal, selected bits are empty, and direction is forward. Display initial reachable paths without selecting a connection.</td><td>signal</td><td>RECORDED</td><td>2026-10-28T15:32:47+05:30</td></tr><tr><td>TC001</td><td>Forward trace with signal and exit check</td><td>CP01</td><td>forward_trace, hidden_signals, cell_connectivity</td><td>Verify whole-signal paths from input a before selecting connection 1.</td><td>1</td><td>RECORDED</td><td>2026-10-28T15:32:47+05:30</td></tr><tr><td>TC001</td><td>Forward trace with signal and exit check</td><td>CP02</td><td>Exit_check</td><td>Verify the selected output endpoint and terminal branch before quitting.</td><td>q</td><td>RECORDED</td><td>2026-10-28T15:32:47+05:30</td></tr></tbody></table></div></section>
+<!-- TEST_PLAN_END -->
 </main>
 </body>
 </html>
