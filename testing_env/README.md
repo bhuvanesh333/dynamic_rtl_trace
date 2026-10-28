@@ -109,9 +109,9 @@ http://127.0.0.1:8765/reports/ALL_TEST_REPORTS.html
 
 Edit a comment and click Save. Comments are stored in `testing_env/cases/TC001/comments.json` (summary and checkpoint comments are separate entries). They survive report regeneration and work across browsers. Do not edit generated HTML to change saved comments. Direct file:// HTML reports remain viewable, but saving requires the local report server. Stop it with Ctrl+C. Use `--port 8766` if the default port is occupied.
 
-Each completed execution or recording generates `testing_env/reports/TC001/TEST_PLAN.html`. The report contains only the test ID and a table with Test, Checkpoint, Feature, What is checked, Status and Comments. Approval copies baselines; it does not execute the test or mark recorded graphs as PASS. Run the test after approval for verified checkpoint statuses.
+Each completed execution or recording generates `testing_env/reports/TC001/TEST_PLAN.html`. The report contains the test ID, the RTL workspace path from `arguments.rtl_workspace`, and a table with Test, Checkpoint, What is checked, Status and Comments. Approval copies baselines; it does not execute the test or mark recorded graphs as PASS. Run the test after approval for verified checkpoint statuses.
 
-No Markdown test-plan file is needed. Edit descriptions, feature lists (`covers`) and comments in the case JSON. The report reads statuses from the latest `result.json`. Reload the HTML after a run.
+No Markdown test-plan file is needed. Edit checkpoint descriptions and comments in the case JSON. Feature tags are not used by the scripts or reports. The report reads statuses from the latest `result.json`. Reload the HTML after a run.
 
 | Status | Meaning |
 | --- | --- |
@@ -211,3 +211,12 @@ testing_env/
 
 Run commands from the project root. Generated reports live in `reports/`;
 case definitions, approved expectations, and comments stay in `cases/`.
+
+Click the RTL workspace path in a test plan served by `serve_reports.py` to open
+its directory in Windows Explorer. Restart the server after script updates.
+The folder is resolved from the case JSON relative to the project root.
+
+The final step must send `q` to exit the interactive process cleanly. For an
+initial-state-only test, use one step with `"input": "q"`: the runner checks the
+initial graph before sending quit. Ending with `signal` leaves the application
+waiting for input and causes an EOF error when the runner closes stdin.

@@ -33,15 +33,15 @@ def update_html_report():
             check = checks.get(number, {})
             values = [case['test_id'], case.get('title', ''),
                       step.get('checkpoint', f'CP{number:02d}'),
-                      ', '.join(step.get('covers', [])), step.get('description', ''),
+                      step.get('description', ''),
                       step['input'], check.get('status', 'NOT RUN'),
                       result.get('completed_at', '—')]
             rows.append('<tr>' + ''.join('<td>' + escape(str(v)) + '</td>' for v in values) + '</tr>')
     section = '''<!-- TEST_PLAN_START -->
 <section><h2>Graph test plan and status</h2>
-<p>Each test describes one workflow. Checkpoints identify the features checked before sending the next runtime input.</p>
+<p>Each test describes one workflow. Checkpoints describe what is checked before sending the next runtime input.</p>
 <p>PASS means the graph matched the approved expectation. RECORDED means captured for review; it does not verify correctness. NOT RUN means no checkpoint result is available. Status is refreshed by the runner; reload this page after a run.</p>
-<div class="table-wrap"><table><thead><tr><th>Test</th><th>Purpose</th><th>Checkpoint</th><th>Features</th><th>Checks</th><th>Next input</th><th>Status</th><th>Run time (IST)</th></tr></thead><tbody>'''
+<div class="table-wrap"><table><thead><tr><th>Test</th><th>Purpose</th><th>Checkpoint</th><th>Checks</th><th>Next input</th><th>Status</th><th>Run time (IST)</th></tr></thead><tbody>'''
     section += ''.join(rows) + '</tbody></table></div></section>\n<!-- TEST_PLAN_END -->'
     page = ROOT / 'main_usage.html'
     if page.exists():

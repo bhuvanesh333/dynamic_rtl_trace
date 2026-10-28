@@ -7,6 +7,22 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parents[1]
 
 COMMENT_SCRIPT = '''<script>
+document.querySelectorAll('[data-open-rtl]').forEach(link => {
+  link.addEventListener('click', async event => {
+    event.preventDefault();
+    const status = document.getElementById('rtl-open-status');
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open this report through serve_reports.py to open the folder.';
+      return;
+    }
+    try {
+      const response = await fetch('/api/open-rtl', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: link.dataset.openRtl})});
+      if (!response.ok) throw new Error(await response.text());
+      status.textContent = 'Folder opened in Explorer.';
+    } catch (error) { status.textContent = 'Could not open folder: ' + error.message; }
+  });
+});
 document.querySelectorAll('[data-comment-key]').forEach(box => {
   const editor = box.querySelector('textarea');
   const status = box.querySelector('[role="status"]');
@@ -51,7 +67,6 @@ def generate(folder):
     case = json.loads(case_file.read_text(encoding='utf-8'))
     rows = [{'test': case['test_id'],
              'checkpoint': step.get('checkpoint', f'CP{i:02d}'),
-             'feature': ', '.join(step.get('covers', [])),
              'what is checked': step.get('description', ''),
              'comments': step.get('comments', '')}
             for i, step in enumerate(case['steps'], 1)]
@@ -73,7 +88,7 @@ def generate(folder):
         comment = row.get('comments', '') or step.get('comments', '')
         if status == 'FAIL' and result.get('step') == number:
             comment = (comment + ' ' + result.get('error', '')).strip()
-        values = [row['test'], checkpoint, row['feature'], row['what is checked'], status]
+        values = [row['test'], checkpoint, row['what is checked'], status]
         rendered.append('<tr>' + ''.join('<td>' + escape(str(value)) + '</td>' for value in values)
                         + '<td>' + comment_editor(case['test_id'] + ':' + checkpoint, comment) + '</td></tr>')
     html = '''<!doctype html>
@@ -87,7 +102,11 @@ th,td{padding:12px;text-align:left;border:1px solid #dce2ec;vertical-align:top;w
 th{background:#193b65;color:white}tr:nth-child(even){background:#f6f8fc}
 small{color:#536174}</style></head><body><main>'''
     html += f'<h1>{escape(case["test_id"])}</h1>'
-    html += '<div class="table-wrap"><table><thead><tr><th>Test</th><th>Checkpoint</th><th>Feature</th><th>What is checked</th><th>Status</th><th>Comments</th></tr></thead><tbody>'
+    workspace = case.get('arguments', {}).get('rtl_workspace', '')
+    html += ('<p><strong>RTL workspace:</strong> <a href="#" data-open-rtl="'
+             + escape(case['test_id'], quote=True) + '"><code>' + escape(str(workspace))
+             + '</code></a> <small id="rtl-open-status" role="status" aria-live="polite"></small></p>')
+    html += '<div class="table-wrap"><table><thead><tr><th>Test</th><th>Checkpoint</th><th>What is checked</th><th>Status</th><th>Comments</th></tr></thead><tbody>'
     html += ''.join(rendered) + '</tbody></table></div></main>' + COMMENT_SCRIPT + '</body></html>'
     report_folder = BASE / 'reports' / folder.name
     report_folder.mkdir(parents=True, exist_ok=True)

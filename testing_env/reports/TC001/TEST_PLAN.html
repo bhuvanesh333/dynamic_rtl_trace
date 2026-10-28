@@ -7,7 +7,27 @@ main{max-width:1200px;margin:auto;background:white;padding:28px;border-radius:12
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:12px;text-align:left;border:1px solid #dce2ec;vertical-align:top;white-space:pre-wrap}
 th{background:#193b65;color:white}tr:nth-child(even){background:#f6f8fc}
-small{color:#536174}</style></head><body><main><h1>TC001</h1><div class="table-wrap"><table><thead><tr><th>Test</th><th>Checkpoint</th><th>Feature</th><th>What is checked</th><th>Status</th><th>Comments</th></tr></thead><tbody><tr><td>TC001</td><td>CP00</td><td>initial_state, signal_mode, forward_trace</td><td>Initial state before navigation: current signal is bitwise_and.a, mode is signal, selected bits are empty, and direction is forward. Display initial reachable paths without selecting a connection.</td><td>RECORDED</td><td><div data-comment-key="TC001:CP00"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC001</td><td>CP01</td><td>forward_trace, hidden_signals, cell_connectivity</td><td>Verify whole-signal paths from input a before selecting connection 1.</td><td>RECORDED</td><td><div data-comment-key="TC001:CP01"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC001</td><td>CP02</td><td>Exit_check</td><td>Verify the selected output endpoint and terminal branch before quitting.</td><td>RECORDED</td><td><div data-comment-key="TC001:CP02"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr></tbody></table></div></main><script>
+small{color:#536174}</style></head><body><main><h1>TC001</h1><p><strong>RTL workspace:</strong> <a href="#" data-open-rtl="TC001"><code>Design/test_designs/bitwise/bitwise_and/rtl</code></a> <small id="rtl-open-status" role="status" aria-live="polite"></small></p><div class="table-wrap"><table><thead><tr><th>Test</th><th>Checkpoint</th><th>What is checked</th><th>Status</th><th>Comments</th></tr></thead><tbody><tr><td>TC001</td><td>CP00</td><td>1. Current Signal: `bitwise_and.a`
+ 2. Mode: Signal 
+3. Selected Bits: None (empty) 
+4. Direction: Forward 
+5. Initial Action: Display all initially reachable paths without selecting any connection.</td><td>NOT RUN</td><td><div data-comment-key="TC001:CP00"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC001</td><td>CP01</td><td>Signal level trace one step forward, a -&gt; &amp;(bitwise_and) -&gt; z </td><td>NOT RUN</td><td><div data-comment-key="TC001:CP01"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC001</td><td>CP02</td><td> check : End of this branch</td><td>NOT RUN</td><td><div data-comment-key="TC001:CP02"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box">Expected Result: Previously generated nodes and edges should remain unchanged.</textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC001</td><td>CP0X</td><td>Exit Check</td><td>NOT RUN</td><td><div data-comment-key="TC001:CP0X"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr></tbody></table></div></main><script>
+document.querySelectorAll('[data-open-rtl]').forEach(link => {
+  link.addEventListener('click', async event => {
+    event.preventDefault();
+    const status = document.getElementById('rtl-open-status');
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open this report through serve_reports.py to open the folder.';
+      return;
+    }
+    try {
+      const response = await fetch('/api/open-rtl', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: link.dataset.openRtl})});
+      if (!response.ok) throw new Error(await response.text());
+      status.textContent = 'Folder opened in Explorer.';
+    } catch (error) { status.textContent = 'Could not open folder: ' + error.message; }
+  });
+});
 document.querySelectorAll('[data-comment-key]').forEach(box => {
   const editor = box.querySelector('textarea');
   const status = box.querySelector('[role="status"]');

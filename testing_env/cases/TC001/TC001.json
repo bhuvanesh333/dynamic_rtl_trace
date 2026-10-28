@@ -13,36 +13,30 @@
     {
       "input": "signal",
       "checkpoint": "CP00",
-      "description": "Initial state before navigation: current signal is bitwise_and.a, mode is signal, selected bits are empty, and direction is forward. Display initial reachable paths without selecting a connection.",
-      "covers": [
-        "initial_state",
-        "signal_mode",
-        "forward_trace"
-      ],
+      "description": "1. Current Signal: `bitwise_and.a`\n 2. Mode: Signal \n3. Selected Bits: None (empty) \n4. Direction: Forward \n5. Initial Action: Display all initially reachable paths without selecting any connection.",
       "comments": "",
       "expected_file": "expected/TC001_initial.json"
     },
     {
       "input": "1",
       "checkpoint": "CP01",
-      "description": "Verify whole-signal paths from input a before selecting connection 1.",
-      "covers": [
-        "forward_trace",
-        "hidden_signals",
-        "cell_connectivity"
-      ],
+      "description": "Signal level trace one step forward, a -> &(bitwise_and) -> z ",
       "comments": "",
-      "expected_file": "expected/TC001_step1.json"
+      "expected_file": "expected/TC001.json"
+    },
+    {
+      "input": "1",
+      "checkpoint": "CP02",
+      "description": " check : End of this branch",
+      "comments": "Expected Result: Previously generated nodes and edges should remain unchanged.",
+      "expected_file": "expected/TC002.json"
     },
     {
       "input": "q",
-      "checkpoint": "CP02",
-      "description": "Verify the selected output endpoint and terminal branch before quitting.",
-      "covers": [
-        "Exit_check"
-      ],
+      "checkpoint": "CP0X",
+      "description": "Exit Check",
       "comments": "",
-      "expected_file": "expected/TC001_step2.json"
+      "expected_file": "expected/TC00X.json"
     }
   ],
   "title": "Forward trace with signal and exit check",

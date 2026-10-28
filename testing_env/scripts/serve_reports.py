@@ -3,6 +3,7 @@ import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import threading
 from urllib.parse import urlsplit
@@ -20,6 +21,21 @@ def comment_path(test_id):
     if not (folder / f'{test_id}.json').is_file():
         raise ValueError('Unknown test ID')
     return folder / 'comments.json'
+
+
+def open_rtl_workspace(test_id):
+    case_file = comment_path(test_id).parent / f'{test_id}.json'
+    case = json.loads(case_file.read_text(encoding='utf-8'))
+    workspace = case['arguments']['rtl_workspace']
+    if not isinstance(workspace, str) or not workspace.strip():
+        raise ValueError('RTL workspace must be a nonempty path')
+    folder = Path(workspace)
+    if not folder.is_absolute():
+        folder = BASE.parent / folder
+    folder = folder.resolve()
+    if not folder.is_dir():
+        raise ValueError(f'RTL workspace not found: {folder}')
+    os.startfile(str(folder))
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -48,7 +64,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        if self.path != '/api/comments':
+        if self.path not in ('/api/comments', '/api/open-rtl'):
             self.send_error(404)
             return
         # Same-origin browser requests only; the server binds to loopback.
@@ -63,6 +79,12 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < size <= 100000:
                 raise ValueError('Invalid request size')
             data = json.loads(self.rfile.read(size))
+            if self.path == '/api/open-rtl':
+                open_rtl_workspace(data['test_id'])
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"opened": true}')
+                return
             path = comment_path(data['test_id'])
             key, text = data['key'], data['text']
             if not isinstance(key, str) or not isinstance(text, str):
