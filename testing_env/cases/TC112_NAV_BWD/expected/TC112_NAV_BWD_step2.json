@@ -1,0 +1,60 @@
+{
+  "current": {
+    "signal": "l1_add.a",
+    "mode": "signal",
+    "bits": [],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_add.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_add.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_add.b",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_add.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_add.$0y",
+      "target": "l1_add.a",
+      "cell": "l1_add:cell:$0",
+      "cell_type": "$add",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_add.$0y",
+      "target": "l1_add.b",
+      "cell": "l1_add:cell:$0",
+      "cell_type": "$add",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_add.y",
+      "target": "l1_add.$0y",
+      "cell": "l1_add:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": []
+}

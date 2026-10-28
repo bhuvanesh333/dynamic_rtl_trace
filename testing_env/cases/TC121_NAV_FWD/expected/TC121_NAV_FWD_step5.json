@@ -1,0 +1,96 @@
+{
+  "current": {
+    "signal": "l1_greater_than.a",
+    "mode": "bit",
+    "bits": [
+      0
+    ],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_greater_than.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_greater_than.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_greater_than.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_greater_than.$0y",
+      "target": "l1_greater_than.y",
+      "cell": "l1_greater_than:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_greater_than.a",
+      "target": "l1_greater_than.$0y",
+      "cell": "l1_greater_than:cell:$0",
+      "cell_type": "$gt",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "number": 1,
+      "endpoint": "l1_greater_than.y",
+      "endpoint_bits": [
+        0
+      ],
+      "edges": [
+        {
+          "source": "l1_greater_than.a",
+          "target": "l1_greater_than.$0y",
+          "cell": "l1_greater_than:cell:$0",
+          "cell_type": "$gt",
+          "kind": "through_cell",
+          "direction": "forward",
+          "bit_pairs": [
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "source": "l1_greater_than.$0y",
+          "target": "l1_greater_than.y",
+          "cell": "l1_greater_than:cell:$1",
+          "cell_type": "$buf",
+          "kind": "through_cell",
+          "direction": "forward",
+          "bit_pairs": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

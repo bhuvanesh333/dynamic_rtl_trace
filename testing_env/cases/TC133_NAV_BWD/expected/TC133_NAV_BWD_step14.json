@@ -1,0 +1,44 @@
+{
+  "current": {
+    "signal": "l1_slice.a",
+    "mode": "bit",
+    "bits": [
+      1,
+      2
+    ],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_slice.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_slice.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_slice.y",
+      "target": "l1_slice.a",
+      "cell": "l1_slice:cell:$0",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

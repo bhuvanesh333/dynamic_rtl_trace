@@ -1,0 +1,1383 @@
+{
+  "current": {
+    "signal": "l1_latch.d",
+    "mode": "bit",
+    "bits": [
+      0
+    ],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_latch.$2",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.$3",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.$procmux$2_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.$procmux$3_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.$procmux$4_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.$procmux$5_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.$procmux$6_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.d",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.en",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch.q",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_latch:cell:$procmux$3:pin:A:0:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$3:pin:A:1:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$3:pin:A:2:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$3:pin:A:3:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:A:0:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:A:1:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:A:2:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:A:3:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:B:0:const:1",
+      "hidden": false,
+      "constant_value": "1"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:B:1:const:1",
+      "hidden": false,
+      "constant_value": "1"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:B:2:const:1",
+      "hidden": false,
+      "constant_value": "1"
+    },
+    {
+      "id": "l1_latch:cell:$procmux$5:pin:B:3:const:1",
+      "hidden": false,
+      "constant_value": "1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch.$procmux$2_CMP",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch.$procmux$4_CMP",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch.$procmux$5_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch.$procmux$6_CMP",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch.en",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:A:0:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:A:1:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:A:2:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:A:3:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:B:0:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:B:1:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:B:2:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$2",
+      "target": "l1_latch:cell:$procmux$5:pin:B:3:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch.$procmux$2_CMP",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch.$procmux$3_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch.$procmux$4_CMP",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch.$procmux$6_CMP",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch.d",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch.en",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch:cell:$procmux$3:pin:A:0:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch:cell:$procmux$3:pin:A:1:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch:cell:$procmux$3:pin:A:2:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$3",
+      "target": "l1_latch:cell:$procmux$3:pin:A:3:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$2_CMP",
+      "target": "l1_latch.$procmux$4_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$2_CMP",
+      "target": "l1_latch.$procmux$6_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$2_CMP",
+      "target": "l1_latch.en",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch.$3",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch.$procmux$2_CMP",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch.$procmux$4_CMP",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch.$procmux$6_CMP",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch.d",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch.en",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch:cell:$procmux$3:pin:A:0:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch:cell:$procmux$3:pin:A:1:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch:cell:$procmux$3:pin:A:2:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$3_Y",
+      "target": "l1_latch:cell:$procmux$3:pin:A:3:const:x",
+      "cell": "l1_latch:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$4_CMP",
+      "target": "l1_latch.$procmux$2_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$4_CMP",
+      "target": "l1_latch.$procmux$6_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$4_CMP",
+      "target": "l1_latch.en",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch.$2",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch.$procmux$2_CMP",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch.$procmux$4_CMP",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch.$procmux$6_CMP",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch.en",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:A:0:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:A:1:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:A:2:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:A:3:const:0",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:B:0:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:B:1:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:B:2:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$5_Y",
+      "target": "l1_latch:cell:$procmux$5:pin:B:3:const:1",
+      "cell": "l1_latch:cell:$procmux$5",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$6_CMP",
+      "target": "l1_latch.$procmux$2_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$6_CMP",
+      "target": "l1_latch.$procmux$4_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.$procmux$6_CMP",
+      "target": "l1_latch.en",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$2",
+      "cell": "l1_latch:cell:$4",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$2",
+      "cell": "l1_latch:cell:$5",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$2",
+      "cell": "l1_latch:cell:$6",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$2",
+      "cell": "l1_latch:cell:$7",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$3",
+      "cell": "l1_latch:cell:$4",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$3",
+      "cell": "l1_latch:cell:$5",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$3",
+      "cell": "l1_latch:cell:$6",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$3",
+      "cell": "l1_latch:cell:$7",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$3_Y",
+      "cell": "l1_latch:cell:$4",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$3_Y",
+      "cell": "l1_latch:cell:$5",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$3_Y",
+      "cell": "l1_latch:cell:$6",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$3_Y",
+      "cell": "l1_latch:cell:$7",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$5_Y",
+      "cell": "l1_latch:cell:$4",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$5_Y",
+      "cell": "l1_latch:cell:$5",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$5_Y",
+      "cell": "l1_latch:cell:$6",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "source": "l1_latch.q",
+      "target": "l1_latch.$procmux$5_Y",
+      "cell": "l1_latch:cell:$7",
+      "cell_type": "$dlatch",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          3
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

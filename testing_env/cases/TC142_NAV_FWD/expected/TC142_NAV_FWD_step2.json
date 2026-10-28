@@ -1,0 +1,165 @@
+{
+  "current": {
+    "signal": "l1_nested_if.y",
+    "mode": "signal",
+    "bits": [],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_nested_if.$procmux$3_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$procmux$7_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$procmux$9_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$y$1",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$y$2",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.$y$2",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.y",
+      "cell": "l1_nested_if:cell:$3",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$procmux$7_Y",
+      "target": "l1_nested_if.$procmux$9_Y",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$procmux$7_Y",
+      "target": "l1_nested_if.$y$1",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.$procmux$3_Y",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.$y$1",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.$y$2",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.$procmux$3_Y",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.$procmux$9_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.$y$2",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.$procmux$3_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.y",
+      "cell": "l1_nested_if:cell:$3",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_nested_if.a",
+      "target": "l1_nested_if.$procmux$7_Y",
+      "cell": "l1_nested_if:cell:$procmux$7",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": []
+}

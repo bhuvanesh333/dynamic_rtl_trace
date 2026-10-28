@@ -1,0 +1,58 @@
+{
+  "current": {
+    "signal": "l1_ternary_mux.y",
+    "mode": "bit",
+    "bits": [
+      0
+    ],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_ternary_mux.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_ternary_mux.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_ternary_mux.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_ternary_mux.$0y",
+      "target": "l1_ternary_mux.y",
+      "cell": "l1_ternary_mux:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_ternary_mux.a",
+      "target": "l1_ternary_mux.$0y",
+      "cell": "l1_ternary_mux:cell:$0",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

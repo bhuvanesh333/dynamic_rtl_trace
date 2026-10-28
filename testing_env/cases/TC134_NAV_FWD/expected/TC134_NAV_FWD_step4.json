@@ -1,0 +1,48 @@
+{
+  "current": {
+    "signal": "l1_constant_tie.a",
+    "mode": "signal",
+    "bits": [],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_constant_tie.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_constant_tie.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_constant_tie.a",
+      "target": "l1_constant_tie.y",
+      "cell": "l1_constant_tie:cell:$0",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": [
+    {
+      "number": 1,
+      "endpoint": "l1_constant_tie.y",
+      "endpoint_bits": [],
+      "edges": [
+        {
+          "source": "l1_constant_tie.a",
+          "target": "l1_constant_tie.y",
+          "cell": "l1_constant_tie:cell:$0",
+          "cell_type": "$buf",
+          "kind": "through_cell",
+          "direction": "forward"
+        }
+      ]
+    }
+  ]
+}

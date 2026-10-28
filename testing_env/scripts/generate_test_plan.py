@@ -106,6 +106,38 @@ small{color:#536174}</style></head><body><main>'''
     html += ('<p><strong>RTL workspace:</strong> <a href="#" data-open-rtl="'
              + escape(case['test_id'], quote=True) + '"><code>' + escape(str(workspace))
              + '</code></a> <small id="rtl-open-status" role="status" aria-live="polite"></small></p>')
+    navigation_file=BASE/'results/level1_navigation_summary.json'
+    if navigation_file.exists():
+        navigations=json.loads(navigation_file.read_text())
+        for nav in navigations:
+            if nav.get('base_test')==case['test_id']:
+                html += ('<p><a href="../'+escape(nav['test_id'],quote=True)+'/TEST_PLAN.html">'
+                         +escape(nav['direction'])+' signal/single-bit/range/all-bit navigation</a>: '
+                         +escape(nav['status'])+'</p>')
+            if nav['test_id']==case['test_id']:
+                html += '<h2>Navigation journeys</h2>'
+                for journey in nav.get('journeys',[]):
+                    html += '<p><strong>'+escape(journey['mode'])+':</strong> '+escape(' → '.join(journey['route']))+'</p>'
+                html += '<p>Independent accumulated graph audit: '+escape(nav['status'])+'</p>'
+    multihop_file = BASE / 'results' / 'multihop_summary.json'
+    if multihop_file.exists():
+        journey = next((r for r in json.loads(multihop_file.read_text()) if r['test_id']==case['test_id']),None)
+        if journey:
+            html += '<p><strong>Multi-hop route:</strong> ' + escape(' → '.join(journey.get('route',[]))) + '</p>'
+            html += '<p>Independent accumulated graph audit: ' + escape(journey['status']) + '</p>'
+    summary_file = BASE / 'results' / 'level1_schematic_summary.json'
+    if summary_file.exists():
+        checks = json.loads(summary_file.read_text(encoding='utf-8'))
+        check = next((item for item in checks if item['test_id']==case['test_id']), None)
+        if check:
+            html += ('<p><strong>Independent schematic verification:</strong> '
+                     + escape(check['status']) + ' | signals: ' + str(check.get('signals',0))
+                     + ' | selections/directions: ' + str(check.get('scenarios',0))
+                     + ' | mismatches: ' + str(check.get('mismatches',0)) + '</p>')
+            prefix = '../../results/' + case['test_id'] + '/'
+            html += ('<p><a href="' + escape(prefix+'schematic_expected.json',quote=True)
+                     + '">Independent expected connections and endpoints</a> | <a href="'
+                     + escape(prefix+'schematic_mismatches.json',quote=True) + '">Mismatch details</a></p>')
     html += '<div class="table-wrap"><table><thead><tr><th>Test</th><th>Checkpoint</th><th>What is checked</th><th>Status</th><th>Comments</th></tr></thead><tbody>'
     html += ''.join(rendered) + '</tbody></table></div></main>' + COMMENT_SCRIPT + '</body></html>'
     report_folder = BASE / 'reports' / folder.name
@@ -162,7 +194,14 @@ main{max-width:1200px;margin:auto;background:white;padding:28px;border-radius:12
 table{width:100%;border-collapse:collapse}th,td{padding:12px;text-align:left;border:1px solid #dce2ec}
 th{background:#193b65;color:white}a{color:#185db0}</style></head><body><main>
 <h1>All test reports</h1><table><thead><tr><th>Test</th><th>Description</th><th>Status</th><th>Comments</th></tr></thead><tbody>'''
-        index += ''.join(rows) + '</tbody></table></main>' + COMMENT_SCRIPT + '</body></html>'
+        index += ''.join(rows) + '</tbody></table>'
+        if (BASE / 'reports' / 'LEVEL1_TEST_PLAN.html').exists():
+            index += '<p><a href="LEVEL1_TEST_PLAN.html">Level 1 RTL coverage and test plan</a></p>'
+        if (BASE / 'reports' / 'MULTIHOP_TEST_PLAN.html').exists():
+            index += '<p><a href="MULTIHOP_TEST_PLAN.html">Multi-hop interactive trace test plan</a></p>'
+        if (BASE / 'reports' / 'LEVEL1_NAVIGATION.html').exists():
+            index += '<p><a href="LEVEL1_NAVIGATION.html">TC101–TC151 forward/backward navigation coverage</a></p>'
+        index += '</main>' + COMMENT_SCRIPT + '</body></html>'
         output = BASE / 'reports' / 'ALL_TEST_REPORTS.html'
         output.write_text(index, encoding='utf-8')
         print(output)

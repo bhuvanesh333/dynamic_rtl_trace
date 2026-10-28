@@ -1,0 +1,60 @@
+{
+  "test_id": "TC203",
+  "title": "Multi-hop: forward, bits [2]",
+  "arguments": {
+    "yosys": true,
+    "rtl_workspace": "Design/test_designs/level1/multihop/chain/rtl",
+    "module": "multihop_chain",
+    "signal_name": "a",
+    "bit_range": "None",
+    "direction": "forward"
+  },
+  "timeout_seconds": 120,
+  "steps": [
+    {
+      "input": "bits 2",
+      "checkpoint": "CP00",
+      "description": "Initial signal state; select requested bits."
+    },
+    {
+      "input": "1",
+      "checkpoint": "CP01",
+      "description": "Trace multihop_chain.a to multihop_chain.stage1; verify all branches before selecting this hop."
+    },
+    {
+      "input": "1",
+      "checkpoint": "CP02",
+      "description": "Trace multihop_chain.stage1 to multihop_chain.stage2; verify all branches before selecting this hop."
+    },
+    {
+      "input": "1",
+      "checkpoint": "CP03",
+      "description": "Trace multihop_chain.stage2 to multihop_chain.y; verify all branches before selecting this hop."
+    },
+    {
+      "input": "b",
+      "checkpoint": "CP04",
+      "description": "Verify terminal branch; navigate back one hop."
+    },
+    {
+      "input": "r",
+      "checkpoint": "CP05",
+      "description": "Verify previous hop and preserved bit selection; return to root."
+    },
+    {
+      "input": "bits all",
+      "checkpoint": "CP06",
+      "description": "Verify original signal-mode root and accumulated graph; select all bits."
+    },
+    {
+      "input": "signal",
+      "checkpoint": "CP07",
+      "description": "Verify all-bit refinement after multi-hop navigation."
+    },
+    {
+      "input": "q",
+      "checkpoint": "CP08",
+      "description": "Verify switch back to signal mode; quit."
+    }
+  ]
+}

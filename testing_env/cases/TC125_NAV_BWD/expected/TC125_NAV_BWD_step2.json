@@ -1,0 +1,46 @@
+{
+  "current": {
+    "signal": "l1_logical_not.a",
+    "mode": "signal",
+    "bits": [],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_logical_not.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_logical_not.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_logical_not.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_logical_not.$0y",
+      "target": "l1_logical_not.a",
+      "cell": "l1_logical_not:cell:$0",
+      "cell_type": "$logic_not",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_logical_not.y",
+      "target": "l1_logical_not.$0y",
+      "cell": "l1_logical_not:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": []
+}

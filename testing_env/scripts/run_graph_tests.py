@@ -1,7 +1,9 @@
 """Run main.py conversations and compare graph JSON at every prompt."""
 import argparse
+import codecs
 import difflib
 import hashlib
+import io
 from datetime import datetime, timedelta, timezone
 from html import escape
 import json
@@ -126,11 +128,15 @@ def run_case(file, record=False):
 
     def read():
         try:
+            decoder = io.IncrementalNewlineDecoder(codecs.getincrementaldecoder('utf-8')(errors='replace'), True)
             while True:
-                char = process.stdout.read(1)
-                if not char:
+                chunk = process.stdout.buffer.read1(65536)
+                if not chunk:
                     break
-                events.put(char)
+                events.put(decoder.decode(chunk))
+            tail = decoder.decode(b'', final=True)
+            if tail:
+                events.put(tail)
         finally:
             events.put(None)
 
@@ -199,10 +205,12 @@ def run_case(file, record=False):
         (folder / 'expected.json').write_text(json.dumps([
             item for item in expectations
         ], indent=2), encoding='utf-8')
-        diff = ''.join(difflib.unified_diff(
-            json.dumps(expectations, indent=2).splitlines(keepends=True),
-            json.dumps(snapshots, indent=2).splitlines(keepends=True),
-            fromfile='expected.json', tofile='actual.json'))
+        diff = ''
+        if not result['passed'] and not record:
+            diff = ''.join(difflib.unified_diff(
+                json.dumps(expectations, indent=2).splitlines(keepends=True),
+                json.dumps(snapshots, indent=2).splitlines(keepends=True),
+                fromfile='expected.json', tofile='actual.json'))
         (folder / 'mismatch.diff').write_text(diff if not result['passed'] and not record else '', encoding='utf-8')
         if record and result['passed']:
             if not snapshots:

@@ -1,0 +1,39 @@
+{
+  "current": {
+    "signal": "l1_reverse_bits.y",
+    "mode": "bit",
+    "bits": [
+      3
+    ],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_reverse_bits.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reverse_bits.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_reverse_bits.a",
+      "target": "l1_reverse_bits.y",
+      "cell": "l1_reverse_bits:cell:$0",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          0,
+          3
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

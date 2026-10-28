@@ -1,0 +1,476 @@
+{
+  "current": {
+    "signal": "l1_reset_enable.d",
+    "mode": "signal",
+    "bits": [],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_reset_enable.$procmux$1_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.$procmux$2_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.$procmux$4_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.$procmux$5_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.$procmux$8_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.$procmux$9_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.$q$1",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.$q$2",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.clk",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.d",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.en",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.q",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable.rst",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reset_enable:cell:$procmux$4:pin:B:0:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_reset_enable:cell:$procmux$4:pin:B:1:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_reset_enable:cell:$procmux$8:pin:B:0:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_reset_enable:cell:$procmux$8:pin:B:1:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_reset_enable.$procmux$1_Y",
+      "target": "l1_reset_enable.$procmux$2_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$1",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$1_Y",
+      "target": "l1_reset_enable.d",
+      "cell": "l1_reset_enable:cell:$procmux$1",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$1_Y",
+      "target": "l1_reset_enable.en",
+      "cell": "l1_reset_enable:cell:$procmux$1",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$1_Y",
+      "target": "l1_reset_enable.q",
+      "cell": "l1_reset_enable:cell:$procmux$1",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$2_CMP",
+      "target": "l1_reset_enable.en",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$4_Y",
+      "target": "l1_reset_enable.$procmux$1_Y",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$4_Y",
+      "target": "l1_reset_enable.$procmux$5_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$4_Y",
+      "target": "l1_reset_enable.$procmux$9_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$4_Y",
+      "target": "l1_reset_enable.$q$1",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$4_Y",
+      "target": "l1_reset_enable.rst",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$4_Y",
+      "target": "l1_reset_enable:cell:$procmux$4:pin:B:0:const:x",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$4_Y",
+      "target": "l1_reset_enable:cell:$procmux$4:pin:B:1:const:x",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$5_CMP",
+      "target": "l1_reset_enable.$procmux$9_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$5_CMP",
+      "target": "l1_reset_enable.rst",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable.$procmux$4_Y",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable.$procmux$5_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable.$procmux$9_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable.$q$1",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable.$q$2",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable.rst",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable:cell:$procmux$8:pin:B:0:const:0",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$8_Y",
+      "target": "l1_reset_enable:cell:$procmux$8:pin:B:1:const:0",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$9_CMP",
+      "target": "l1_reset_enable.$procmux$5_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$procmux$9_CMP",
+      "target": "l1_reset_enable.rst",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$1",
+      "target": "l1_reset_enable.$procmux$1_Y",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$1",
+      "target": "l1_reset_enable.$procmux$4_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$1",
+      "target": "l1_reset_enable.$procmux$5_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$1",
+      "target": "l1_reset_enable.$procmux$9_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$1",
+      "target": "l1_reset_enable.rst",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$1",
+      "target": "l1_reset_enable:cell:$procmux$4:pin:B:0:const:x",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$1",
+      "target": "l1_reset_enable:cell:$procmux$4:pin:B:1:const:x",
+      "cell": "l1_reset_enable:cell:$procmux$4",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable.$procmux$4_Y",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable.$procmux$5_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable.$procmux$8_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable.$procmux$9_CMP",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable.$q$1",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable.rst",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable:cell:$procmux$8:pin:B:0:const:0",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.$q$2",
+      "target": "l1_reset_enable:cell:$procmux$8:pin:B:1:const:0",
+      "cell": "l1_reset_enable:cell:$procmux$8",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.q",
+      "target": "l1_reset_enable.$procmux$8_Y",
+      "cell": "l1_reset_enable:cell:$driver$q",
+      "cell_type": "$dff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.q",
+      "target": "l1_reset_enable.$q$2",
+      "cell": "l1_reset_enable:cell:$driver$q",
+      "cell_type": "$dff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_reset_enable.q",
+      "target": "l1_reset_enable.clk",
+      "cell": "l1_reset_enable:cell:$driver$q",
+      "cell_type": "$dff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": []
+}

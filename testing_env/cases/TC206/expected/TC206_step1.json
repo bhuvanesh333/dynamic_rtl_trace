@@ -1,0 +1,70 @@
+{
+  "current": {
+    "signal": "multihop_chain.y",
+    "mode": "signal",
+    "bits": [],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "multihop_chain.$4y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "multihop_chain.stage2",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "multihop_chain.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "multihop_chain.$4y",
+      "target": "multihop_chain.stage2",
+      "cell": "multihop_chain:cell:$4",
+      "cell_type": "$not",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "multihop_chain.y",
+      "target": "multihop_chain.$4y",
+      "cell": "multihop_chain:cell:$5",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": [
+    {
+      "number": 1,
+      "endpoint": "multihop_chain.stage2",
+      "endpoint_bits": [],
+      "edges": [
+        {
+          "source": "multihop_chain.y",
+          "target": "multihop_chain.$4y",
+          "cell": "multihop_chain:cell:$5",
+          "cell_type": "$buf",
+          "kind": "through_cell",
+          "direction": "backward"
+        },
+        {
+          "source": "multihop_chain.$4y",
+          "target": "multihop_chain.stage2",
+          "cell": "multihop_chain:cell:$4",
+          "cell_type": "$not",
+          "kind": "through_cell",
+          "direction": "backward"
+        }
+      ]
+    }
+  ]
+}

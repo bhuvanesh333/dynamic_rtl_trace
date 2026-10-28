@@ -1,0 +1,116 @@
+{
+  "current": {
+    "signal": "l1_async_reset.d",
+    "mode": "signal",
+    "bits": [],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_async_reset.clk",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_async_reset.d",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_async_reset.q",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_async_reset.rst",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_async_reset:cell:$driver$q:pin:AD:0:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_async_reset:cell:$driver$q:pin:AD:1:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_async_reset:cell:$driver$q:pin:AD:2:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_async_reset:cell:$driver$q:pin:AD:3:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_async_reset.q",
+      "target": "l1_async_reset.clk",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_async_reset.q",
+      "target": "l1_async_reset.d",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_async_reset.q",
+      "target": "l1_async_reset.rst",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_async_reset.q",
+      "target": "l1_async_reset:cell:$driver$q:pin:AD:0:const:0",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_async_reset.q",
+      "target": "l1_async_reset:cell:$driver$q:pin:AD:1:const:0",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_async_reset.q",
+      "target": "l1_async_reset:cell:$driver$q:pin:AD:2:const:0",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_async_reset.q",
+      "target": "l1_async_reset:cell:$driver$q:pin:AD:3:const:0",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": []
+}

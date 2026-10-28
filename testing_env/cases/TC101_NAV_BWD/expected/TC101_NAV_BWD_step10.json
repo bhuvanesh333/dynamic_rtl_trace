@@ -1,0 +1,90 @@
+{
+  "current": {
+    "signal": "l1_bitwise_and.a",
+    "mode": "bit",
+    "bits": [
+      0,
+      1
+    ],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_bitwise_and.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_bitwise_and.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_bitwise_and.b",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_bitwise_and.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_bitwise_and.$0y",
+      "target": "l1_bitwise_and.a",
+      "cell": "l1_bitwise_and:cell:$0",
+      "cell_type": "$and",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_bitwise_and.$0y",
+      "target": "l1_bitwise_and.b",
+      "cell": "l1_bitwise_and:cell:$0",
+      "cell_type": "$and",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_bitwise_and.y",
+      "target": "l1_bitwise_and.$0y",
+      "cell": "l1_bitwise_and:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

@@ -1,0 +1,120 @@
+{
+  "current": {
+    "signal": "l1_modulo.a",
+    "mode": "signal",
+    "bits": [],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_modulo.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_modulo.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_modulo.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_modulo.$0y",
+      "target": "l1_modulo.y",
+      "cell": "l1_modulo:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_modulo.a",
+      "target": "l1_modulo.$0y",
+      "cell": "l1_modulo:cell:$0",
+      "cell_type": "$mod",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "number": 1,
+      "endpoint": "l1_modulo.y",
+      "endpoint_bits": [],
+      "edges": [
+        {
+          "source": "l1_modulo.a",
+          "target": "l1_modulo.$0y",
+          "cell": "l1_modulo:cell:$0",
+          "cell_type": "$mod",
+          "kind": "through_cell",
+          "direction": "forward"
+        },
+        {
+          "source": "l1_modulo.$0y",
+          "target": "l1_modulo.y",
+          "cell": "l1_modulo:cell:$1",
+          "cell_type": "$buf",
+          "kind": "through_cell",
+          "direction": "forward"
+        }
+      ]
+    }
+  ]
+}

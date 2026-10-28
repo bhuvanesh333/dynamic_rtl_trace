@@ -1,0 +1,571 @@
+{
+  "current": {
+    "signal": "l1_case_select.a",
+    "mode": "bit",
+    "bits": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_case_select.$procmux$2_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.$procmux$3_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.$procmux$4_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.$y$1",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.b",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.c",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.sel",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select.y",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_case_select:cell:$procmux$3_CMP0:pin:B:0:const:1",
+      "hidden": false,
+      "constant_value": "1"
+    },
+    {
+      "id": "l1_case_select:cell:$procmux$3_CMP0:pin:B:1:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_case_select:cell:$procmux$4_CMP0:pin:B:0:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_case_select:cell:$procmux$4_CMP0:pin:B:1:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_case_select.$procmux$2_Y",
+      "target": "l1_case_select.$procmux$3_CMP",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$2_Y",
+      "target": "l1_case_select.$procmux$4_CMP",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$2_Y",
+      "target": "l1_case_select.$y$1",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$2_Y",
+      "target": "l1_case_select.a",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$2_Y",
+      "target": "l1_case_select.b",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$2_Y",
+      "target": "l1_case_select.c",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$3_CMP",
+      "target": "l1_case_select.sel",
+      "cell": "l1_case_select:cell:$procmux$3_CMP0",
+      "cell_type": "$eq",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$3_CMP",
+      "target": "l1_case_select:cell:$procmux$3_CMP0:pin:B:0:const:1",
+      "cell": "l1_case_select:cell:$procmux$3_CMP0",
+      "cell_type": "$eq",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$3_CMP",
+      "target": "l1_case_select:cell:$procmux$3_CMP0:pin:B:1:const:0",
+      "cell": "l1_case_select:cell:$procmux$3_CMP0",
+      "cell_type": "$eq",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$4_CMP",
+      "target": "l1_case_select.sel",
+      "cell": "l1_case_select:cell:$procmux$4_CMP0",
+      "cell_type": "$eq",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$4_CMP",
+      "target": "l1_case_select:cell:$procmux$4_CMP0:pin:B:0:const:0",
+      "cell": "l1_case_select:cell:$procmux$4_CMP0",
+      "cell_type": "$eq",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$procmux$4_CMP",
+      "target": "l1_case_select:cell:$procmux$4_CMP0:pin:B:1:const:0",
+      "cell": "l1_case_select:cell:$procmux$4_CMP0",
+      "cell_type": "$eq",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$y$1",
+      "target": "l1_case_select.$procmux$2_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$y$1",
+      "target": "l1_case_select.$procmux$3_CMP",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$y$1",
+      "target": "l1_case_select.$procmux$4_CMP",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$y$1",
+      "target": "l1_case_select.a",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$y$1",
+      "target": "l1_case_select.b",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.$y$1",
+      "target": "l1_case_select.c",
+      "cell": "l1_case_select:cell:$procmux$2",
+      "cell_type": "$pmux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.y",
+      "target": "l1_case_select.$procmux$2_Y",
+      "cell": "l1_case_select:cell:$2",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source": "l1_case_select.y",
+      "target": "l1_case_select.$y$1",
+      "cell": "l1_case_select:cell:$2",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

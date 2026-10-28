@@ -1,0 +1,32 @@
+{
+  "current": {
+    "signal": "l1_async_reset.q",
+    "mode": "signal",
+    "bits": [],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_async_reset.d",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_async_reset.q",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_async_reset.d",
+      "target": "l1_async_reset.q",
+      "cell": "l1_async_reset:cell:$driver$q",
+      "cell_type": "$aldff",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": []
+}

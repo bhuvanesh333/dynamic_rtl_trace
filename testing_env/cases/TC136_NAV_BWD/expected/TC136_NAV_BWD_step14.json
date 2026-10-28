@@ -1,0 +1,485 @@
+{
+  "current": {
+    "signal": "l1_sync_reset.d",
+    "mode": "bit",
+    "bits": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_sync_reset.$procmux$2_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_sync_reset.$procmux$3_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_sync_reset.$q$1",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_sync_reset.clk",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_sync_reset.d",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_sync_reset.q",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_sync_reset.rst",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_sync_reset:cell:$procmux$2:pin:B:0:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_sync_reset:cell:$procmux$2:pin:B:1:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_sync_reset:cell:$procmux$2:pin:B:2:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    },
+    {
+      "id": "l1_sync_reset:cell:$procmux$2:pin:B:3:const:0",
+      "hidden": false,
+      "constant_value": "0"
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset.$procmux$3_CMP",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset.$q$1",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset.d",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset.rst",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:0:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:1:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:2:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$2_Y",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:3:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$procmux$3_CMP",
+      "target": "l1_sync_reset.rst",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset.$procmux$2_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset.$procmux$3_CMP",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset.d",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset.rst",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:0:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:1:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:2:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.$q$1",
+      "target": "l1_sync_reset:cell:$procmux$2:pin:B:3:const:0",
+      "cell": "l1_sync_reset:cell:$procmux$2",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.q",
+      "target": "l1_sync_reset.$procmux$2_Y",
+      "cell": "l1_sync_reset:cell:$driver$q",
+      "cell_type": "$dff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.q",
+      "target": "l1_sync_reset.$q$1",
+      "cell": "l1_sync_reset:cell:$driver$q",
+      "cell_type": "$dff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_sync_reset.q",
+      "target": "l1_sync_reset.clk",
+      "cell": "l1_sync_reset:cell:$driver$q",
+      "cell_type": "$dff",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

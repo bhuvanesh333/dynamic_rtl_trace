@@ -1,0 +1,60 @@
+{
+  "current": {
+    "signal": "l1_shift_left.a",
+    "mode": "signal",
+    "bits": [],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_shift_left.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_shift_left.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_shift_left.amount",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_shift_left.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_shift_left.$0y",
+      "target": "l1_shift_left.a",
+      "cell": "l1_shift_left:cell:$0",
+      "cell_type": "$shl",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_shift_left.$0y",
+      "target": "l1_shift_left.amount",
+      "cell": "l1_shift_left:cell:$0",
+      "cell_type": "$shl",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    },
+    {
+      "source": "l1_shift_left.y",
+      "target": "l1_shift_left.$0y",
+      "cell": "l1_shift_left:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": []
+    }
+  ],
+  "paths": []
+}

@@ -1,0 +1,1070 @@
+{
+  "current": {
+    "signal": "l1_nested_if.a",
+    "mode": "bit",
+    "bits": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_nested_if.$procmux$10_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$procmux$3_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$procmux$4_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$procmux$7_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$procmux$8_CMP",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$procmux$9_Y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$y$1",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.$y$2",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.b",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.c",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.mode",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.sel",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if.y",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_nested_if:cell:$procmux$9:pin:A:0:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_nested_if:cell:$procmux$9:pin:A:1:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_nested_if:cell:$procmux$9:pin:A:2:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    },
+    {
+      "id": "l1_nested_if:cell:$procmux$9:pin:A:3:const:x",
+      "hidden": false,
+      "constant_value": "x"
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_nested_if.$procmux$10_CMP",
+      "target": "l1_nested_if.$procmux$4_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$10_CMP",
+      "target": "l1_nested_if.sel",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.$procmux$10_CMP",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.$procmux$4_CMP",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.$procmux$9_Y",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.$y$1",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.$y$2",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.c",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$3_Y",
+      "target": "l1_nested_if.sel",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$4_CMP",
+      "target": "l1_nested_if.$procmux$10_CMP",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$4_CMP",
+      "target": "l1_nested_if.sel",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$7_Y",
+      "target": "l1_nested_if.$procmux$8_CMP",
+      "cell": "l1_nested_if:cell:$procmux$7",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$7_Y",
+      "target": "l1_nested_if.a",
+      "cell": "l1_nested_if:cell:$procmux$7",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$7_Y",
+      "target": "l1_nested_if.b",
+      "cell": "l1_nested_if:cell:$procmux$7",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$7_Y",
+      "target": "l1_nested_if.mode",
+      "cell": "l1_nested_if:cell:$procmux$7",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$8_CMP",
+      "target": "l1_nested_if.mode",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.$procmux$10_CMP",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.$procmux$4_CMP",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.$procmux$7_Y",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.$y$1",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if.sel",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:0:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:1:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:2:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$procmux$9_Y",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:3:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.$procmux$10_CMP",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.$procmux$4_CMP",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.$procmux$7_Y",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.$procmux$9_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if.sel",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:0:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:1:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:2:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$1",
+      "target": "l1_nested_if:cell:$procmux$9:pin:A:3:const:x",
+      "cell": "l1_nested_if:cell:$procmux$9",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.$procmux$10_CMP",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.$procmux$3_Y",
+      "cell": null,
+      "cell_type": null,
+      "kind": "alias",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.$procmux$4_CMP",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.$procmux$9_Y",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.$y$1",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.c",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.$y$2",
+      "target": "l1_nested_if.sel",
+      "cell": "l1_nested_if:cell:$procmux$3",
+      "cell_type": "$mux",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.y",
+      "target": "l1_nested_if.$procmux$3_Y",
+      "cell": "l1_nested_if:cell:$3",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_nested_if.y",
+      "target": "l1_nested_if.$y$2",
+      "cell": "l1_nested_if:cell:$3",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}

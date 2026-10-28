@@ -1,0 +1,106 @@
+{
+  "test_id": "TC112_NAV_FWD",
+  "title": "TC112: forward signal/single/range/all navigation",
+  "arguments": {
+    "yosys": false,
+    "rtl_workspace": "Design/test_designs/level1/arithmetic/add/rtl",
+    "module": "l1_add",
+    "signal_name": "a",
+    "bit_range": "None",
+    "direction": "forward"
+  },
+  "timeout_seconds": 120,
+  "steps": [
+    {
+      "input": "1",
+      "checkpoint": "CP00",
+      "description": "signal: follow l1_add.a to l1_add.y; check all available branches."
+    },
+    {
+      "input": "b",
+      "checkpoint": "CP01",
+      "description": "signal: verify terminal branch; go back one hop."
+    },
+    {
+      "input": "r",
+      "checkpoint": "CP02",
+      "description": "signal: verify previous hop and selected bits; return to original root."
+    },
+    {
+      "input": "bits 0",
+      "checkpoint": "CP03",
+      "description": "single: select bits at the original root."
+    },
+    {
+      "input": "1",
+      "checkpoint": "CP04",
+      "description": "single: follow l1_add.a to l1_add.y; check all available branches."
+    },
+    {
+      "input": "b",
+      "checkpoint": "CP05",
+      "description": "single: verify terminal branch; go back one hop."
+    },
+    {
+      "input": "r",
+      "checkpoint": "CP06",
+      "description": "single: verify previous hop and selected bits; return to original root."
+    },
+    {
+      "input": "bits 1:0",
+      "checkpoint": "CP07",
+      "description": "range: select bits at the original root."
+    },
+    {
+      "input": "1",
+      "checkpoint": "CP08",
+      "description": "range: follow l1_add.a to l1_add.y; check all available branches."
+    },
+    {
+      "input": "b",
+      "checkpoint": "CP09",
+      "description": "range: verify terminal branch; go back one hop."
+    },
+    {
+      "input": "r",
+      "checkpoint": "CP10",
+      "description": "range: verify previous hop and selected bits; return to original root."
+    },
+    {
+      "input": "bits all",
+      "checkpoint": "CP11",
+      "description": "all: select bits at the original root."
+    },
+    {
+      "input": "1",
+      "checkpoint": "CP12",
+      "description": "all: follow l1_add.a to l1_add.y; check all available branches."
+    },
+    {
+      "input": "b",
+      "checkpoint": "CP13",
+      "description": "all: verify terminal branch; go back one hop."
+    },
+    {
+      "input": "r",
+      "checkpoint": "CP14",
+      "description": "all: verify previous hop and selected bits; return to original root."
+    },
+    {
+      "input": "bits all",
+      "checkpoint": "CP15",
+      "description": "Verify root reset to signal mode; refine all root bits again."
+    },
+    {
+      "input": "signal",
+      "checkpoint": "CP16",
+      "description": "Verify repeated all-bit refinement and cached mappings; switch to signal mode."
+    },
+    {
+      "input": "q",
+      "checkpoint": "CP17",
+      "description": "Verify final signal mode and accumulated graph; quit cleanly."
+    }
+  ],
+  "description": "Follows actual visible RTL signals; single-operator RTLs have fewer hops than pipelines or hierarchical RTLs."
+}

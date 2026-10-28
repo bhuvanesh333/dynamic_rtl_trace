@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test plan</title><style>
+body{font:16px/1.6 system-ui,sans-serif;background:#f4f6fa;color:#172338;margin:0;padding:30px}
+main{max-width:1200px;margin:auto;background:white;padding:28px;border-radius:12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border:1px solid #dce2ec;vertical-align:top;white-space:pre-wrap}
+th{background:#193b65;color:white}tr:nth-child(even){background:#f6f8fc}
+small{color:#536174}</style></head><body><main><h1>TC112</h1><p><strong>RTL workspace:</strong> <a href="#" data-open-rtl="TC112"><code>Design/test_designs/level1/arithmetic/add/rtl</code></a> <small id="rtl-open-status" role="status" aria-live="polite"></small></p><p><a href="../TC112_NAV_FWD/TEST_PLAN.html">forward signal/single-bit/range/all-bit navigation</a>: PASS</p><p><a href="../TC112_NAV_BWD/TEST_PLAN.html">backward signal/single-bit/range/all-bit navigation</a>: PASS</p><p><strong>Independent schematic verification:</strong> PASS | signals: 4 | selections/directions: 128 | mismatches: 0</p><p><a href="../../results/TC112/schematic_expected.json">Independent expected connections and endpoints</a> | <a href="../../results/TC112/schematic_mismatches.json">Mismatch details</a></p><div class="table-wrap"><table><thead><tr><th>Test</th><th>Checkpoint</th><th>What is checked</th><th>Status</th><th>Comments</th></tr></thead><tbody><tr><td>TC112</td><td>CP00</td><td>Initial whole-signal backward trace.</td><td>PASS</td><td><div data-comment-key="TC112:CP00"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC112</td><td>CP01</td><td>Trace all output bits.</td><td>PASS</td><td><div data-comment-key="TC112:CP01"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC112</td><td>CP02</td><td>Trace output bit 0.</td><td>PASS</td><td><div data-comment-key="TC112:CP02"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>TC112</td><td>CP03</td><td>Return to whole-signal trace and quit cleanly.</td><td>PASS</td><td><div data-comment-key="TC112:CP03"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr></tbody></table></div></main><script>
+document.querySelectorAll('[data-open-rtl]').forEach(link => {
+  link.addEventListener('click', async event => {
+    event.preventDefault();
+    const status = document.getElementById('rtl-open-status');
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open this report through serve_reports.py to open the folder.';
+      return;
+    }
+    try {
+      const response = await fetch('/api/open-rtl', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: link.dataset.openRtl})});
+      if (!response.ok) throw new Error(await response.text());
+      status.textContent = 'Folder opened in Explorer.';
+    } catch (error) { status.textContent = 'Could not open folder: ' + error.message; }
+  });
+});
+document.querySelectorAll('[data-comment-key]').forEach(box => {
+  const editor = box.querySelector('textarea');
+  const status = box.querySelector('[role="status"]');
+  const [testId, checkpoint = 'summary'] = box.dataset.commentKey.split(':');
+  if (location.protocol === 'http:') {
+    fetch('/cases/' + encodeURIComponent(testId) + '/comments.json', {cache: 'no-store'})
+      .then(response => response.ok ? response.json() : {})
+      .then(saved => { if (!editor.dataset.edited && Object.hasOwn(saved, checkpoint)) editor.value = saved[checkpoint]; })
+      .catch(() => { status.textContent = 'Could not load saved comments'; });
+  }
+  editor.addEventListener('input', () => { editor.dataset.edited = 'true'; status.textContent = 'Unsaved'; });
+  box.querySelector('button').addEventListener('click', async () => {
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open through serve_reports.py to save into the project';
+      return;
+    }
+    try {
+      const response = await fetch('/api/comments', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: testId, key: checkpoint, text: editor.value})});
+      if (!response.ok) throw new Error('Save failed');
+      status.textContent = 'Saved to project folder';
+    } catch (error) { status.textContent = 'Save failed; check that the report server is running'; }
+  });
+});
+</script></body></html>

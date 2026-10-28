@@ -1,0 +1,64 @@
+{
+  "current": {
+    "signal": "l1_slice.a",
+    "mode": "bit",
+    "bits": [
+      0,
+      1
+    ],
+    "direction": "forward"
+  },
+  "nodes": [
+    {
+      "id": "l1_slice.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_slice.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_slice.a",
+      "target": "l1_slice.y",
+      "cell": "l1_slice:cell:$0",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "forward",
+      "cached_bit_pairs": [
+        [
+          1,
+          0
+        ]
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "number": 1,
+      "endpoint": "l1_slice.y",
+      "endpoint_bits": [
+        0
+      ],
+      "edges": [
+        {
+          "source": "l1_slice.a",
+          "target": "l1_slice.y",
+          "cell": "l1_slice:cell:$0",
+          "cell_type": "$buf",
+          "kind": "through_cell",
+          "direction": "forward",
+          "bit_pairs": [
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

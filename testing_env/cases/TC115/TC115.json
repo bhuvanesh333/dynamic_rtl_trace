@@ -1,0 +1,36 @@
+{
+  "test_id": "TC115",
+  "title": "Level 1: arithmetic / divide",
+  "description": "Simple structural trace test; not a functional or timing simulation.",
+  "arguments": {
+    "yosys": true,
+    "rtl_workspace": "Design/test_designs/level1/arithmetic/divide/rtl",
+    "module": "l1_divide",
+    "signal_name": "y",
+    "bit_range": "None",
+    "direction": "backward"
+  },
+  "timeout_seconds": 120,
+  "steps": [
+    {
+      "input": "bits all",
+      "checkpoint": "CP00",
+      "description": "Initial whole-signal backward trace."
+    },
+    {
+      "input": "bits 0",
+      "checkpoint": "CP01",
+      "description": "Trace all output bits."
+    },
+    {
+      "input": "signal",
+      "checkpoint": "CP02",
+      "description": "Trace output bit 0."
+    },
+    {
+      "input": "q",
+      "checkpoint": "CP03",
+      "description": "Return to whole-signal trace and quit cleanly."
+    }
+  ]
+}

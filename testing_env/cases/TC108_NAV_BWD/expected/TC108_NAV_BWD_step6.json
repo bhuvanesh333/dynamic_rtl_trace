@@ -1,0 +1,73 @@
+{
+  "current": {
+    "signal": "l1_reduction_or.a",
+    "mode": "bit",
+    "bits": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "direction": "backward"
+  },
+  "nodes": [
+    {
+      "id": "l1_reduction_or.$0y",
+      "hidden": true,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reduction_or.a",
+      "hidden": false,
+      "constant_value": null
+    },
+    {
+      "id": "l1_reduction_or.y",
+      "hidden": false,
+      "constant_value": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "l1_reduction_or.$0y",
+      "target": "l1_reduction_or.a",
+      "cell": "l1_reduction_or:cell:$0",
+      "cell_type": "$reduce_or",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "source": "l1_reduction_or.y",
+      "target": "l1_reduction_or.$0y",
+      "cell": "l1_reduction_or:cell:$1",
+      "cell_type": "$buf",
+      "kind": "through_cell",
+      "direction": "backward",
+      "cached_bit_pairs": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "paths": []
+}
