@@ -121,7 +121,7 @@ def navigate(parser, graph, direction=None, step_by_step=False, *, initial_metri
         else:
             print_paths(graph, current, paths)
         endpoints = [endpoint for _, endpoint in paths]
-        choice = input('Choose connection, bits N / H:L / all, signal, b back, r root, q quit: ').strip().lower()
+        choice = input('Choose connection, bits N / H:L / all, signal, forward / backward, b back, r root, q quit: ').strip().lower()
         if choice == 'q':
             return
         if choice == 'r':
@@ -132,6 +132,9 @@ def navigate(parser, graph, direction=None, step_by_step=False, *, initial_metri
                 current = history.pop()
             else:
                 print('Already at root')
+        elif choice in ('forward', 'backward'):
+            direction = choice
+            graph.direction = direction
         elif choice == 'signal':
             if current.mode != 'signal':
                 history.append(current)

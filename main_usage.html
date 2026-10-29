@@ -77,13 +77,9 @@
 }</code></pre>
 <!-- TEST_PLAN_START -->
 <section><h2>Graph test plan and status</h2>
-<p>Each test describes one workflow. Checkpoints describe what is checked before sending the next runtime input.</p>
+<p>Each test describes one workflow. Steps share a session unless arguments start a new session. Each step compares only its final graph.</p>
 <p>PASS means the graph matched the approved expectation. RECORDED means captured for review; it does not verify correctness. NOT RUN means no checkpoint result is available. Status is refreshed by the runner; reload this page after a run.</p>
-<div class="table-wrap"><table><thead><tr><th>Test</th><th>Purpose</th><th>Checkpoint</th><th>Checks</th><th>Next input</th><th>Status</th><th>Run time (IST)</th></tr></thead><tbody><tr><td>TC001</td><td>Forward trace with signal and exit check</td><td>CP00</td><td>1. Current Signal: `bitwise_and.a`
- 2. Mode: Signal 
-3. Selected Bits: None (empty) 
-4. Direction: Forward 
-5. Initial Action: Display all initially reachable paths without selecting any connection.</td><td>signal</td><td>NOT RUN</td><td>—</td></tr><tr><td>TC001</td><td>Forward trace with signal and exit check</td><td>CP01</td><td>Signal level trace one step forward, a -&gt; &amp;(bitwise_and) -&gt; z </td><td>1</td><td>NOT RUN</td><td>—</td></tr><tr><td>TC001</td><td>Forward trace with signal and exit check</td><td>CP02</td><td> check : End of this branch</td><td>1</td><td>NOT RUN</td><td>—</td></tr><tr><td>TC001</td><td>Forward trace with signal and exit check</td><td>CP0X</td><td>Exit Check</td><td>q</td><td>NOT RUN</td><td>—</td></tr></tbody></table></div></section>
+<div class="table-wrap"><table><thead><tr><th>Test</th><th>Type</th><th>Purpose</th><th>Inputs</th><th>Final comparison</th><th>Run time (IST)</th></tr></thead><tbody><tr><td>TC001</td><td>sanity</td><td>Bitwise AND signal and bit traces with direction switching</td><td>signal -&gt; 1 | backward -&gt; 2 | b -&gt; 1 | forward -&gt; 1 | bits 3 -&gt; backward -&gt; 1 | b -&gt; bits 2 -&gt; backward -&gt; 1 | forward -&gt; 1 -&gt; q</td><td>PASS</td><td>2026-10-29T12:59:27+05:30</td></tr></tbody></table></div></section>
 <!-- TEST_PLAN_END -->
 </main>
 </body>

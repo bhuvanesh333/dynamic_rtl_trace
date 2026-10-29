@@ -65,32 +65,18 @@ def comment_editor(key, text):
 def generate(folder):
     case_file = folder / f'{folder.name}.json'
     case = json.loads(case_file.read_text(encoding='utf-8'))
-    rows = [{'test': case['test_id'],
-             'checkpoint': step.get('checkpoint', f'CP{i:02d}'),
-             'what is checked': step.get('description', ''),
-             'comments': step.get('comments', '')}
-            for i, step in enumerate(case['steps'], 1)]
     result_file = BASE / 'results' / folder.name / 'result.json'
     result = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
-    statuses = {entry['step']: entry['status'] for entry in result.get('checkpoints', [])}
-    checkpoints = {step.get('checkpoint', f'CP{i:02d}'): (i, step)
-                   for i, step in enumerate(case['steps'], 1)}
     stale = bool(result_file.exists() and case_file.stat().st_mtime_ns > result_file.stat().st_mtime_ns)
+    status = 'STALE' if stale else result.get('status', 'NOT RUN')
+    checks = {item['step']: item['status'] for item in result.get('checkpoints', [])}
     rendered = []
-    for row in rows:
-        if row['test'] != case['test_id']:
-            raise ValueError(f"Unexpected test ID in table: {row['test']}")
-        checkpoint = row['checkpoint']
-        if checkpoint not in checkpoints:
-            raise ValueError(f'Unknown checkpoint {checkpoint}')
-        number, step = checkpoints[checkpoint]
-        status = 'STALE' if stale else statuses.get(number, 'NOT RUN')
-        comment = row.get('comments', '') or step.get('comments', '')
-        if status == 'FAIL' and result.get('step') == number:
-            comment = (comment + ' ' + result.get('error', '')).strip()
-        values = [row['test'], checkpoint, row['what is checked'], status]
+    for number, step in enumerate(case['steps'], 1):
+        checkpoint = step.get('checkpoint', f'CP{number:02d}')
+        status = 'STALE' if stale else checks.get(number, 'NOT RUN')
+        values = [checkpoint, ' -> '.join(step['inputs']), step.get('description', ''), status]
         rendered.append('<tr>' + ''.join('<td>' + escape(str(value)) + '</td>' for value in values)
-                        + '<td>' + comment_editor(case['test_id'] + ':' + checkpoint, comment) + '</td></tr>')
+                        + '<td>' + comment_editor(case['test_id'] + ':' + checkpoint, step.get('comments', '')) + '</td></tr>')
     html = '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -102,11 +88,16 @@ th,td{padding:12px;text-align:left;border:1px solid #dce2ec;vertical-align:top;w
 th{background:#193b65;color:white}tr:nth-child(even){background:#f6f8fc}
 small{color:#536174}</style></head><body><main>'''
     html += f'<h1>{escape(case["test_id"])}</h1>'
+    html += '<p><strong>Test type:</strong> ' + escape(case.get('test_type', 'unspecified')) + '</p>'
     workspace = case.get('arguments', {}).get('rtl_workspace', '')
     html += ('<p><strong>RTL workspace:</strong> <a href="#" data-open-rtl="'
              + escape(case['test_id'], quote=True) + '"><code>' + escape(str(workspace))
              + '</code></a> <small id="rtl-open-status" role="status" aria-live="polite"></small></p>')
-    html += '<div class="table-wrap"><table><thead><tr><th>Test</th><th>Checkpoint</th><th>What is checked</th><th>Status</th><th>Comments</th></tr></thead><tbody>'
+    overall = 'STALE' if stale else result.get('status', 'NOT RUN')
+    html += '<p><strong>Final comparison:</strong> ' + escape(overall) + '</p><p>Steps share a session unless step arguments start a new one. Each step compares its final graph after all of its inputs.</p>'
+    if result.get('error'):
+        html += '<p>' + escape(result['error']) + '</p>'
+    html += '<div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Inputs</th><th>Description</th><th>Final comparison</th><th>Comments</th></tr></thead><tbody>'
     html += ''.join(rendered) + '</tbody></table></div></main>' + COMMENT_SCRIPT + '</body></html>'
     report_folder = BASE / 'reports' / folder.name
     report_folder.mkdir(parents=True, exist_ok=True)
@@ -145,15 +136,15 @@ def main(argv=None):
             case = json.loads(case_file.read_text(encoding='utf-8'))
             result_file = BASE / 'results' / folder.name / 'result.json'
             result = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
-            checks = [entry['status'] for entry in result.get('checkpoints', [])]
+            checks = [entry['status'] for entry in result.get('inputs', [])]
             status = 'NOT RUN'
             if result:
-                status = 'FAIL' if not result.get('passed') else 'RECORDED' if 'RECORDED' in checks else 'PASS'
+                status = result.get('status', 'NOT RUN')
                 if case_file.stat().st_mtime_ns > result_file.stat().st_mtime_ns:
                     status = 'STALE'
             link = report.relative_to(BASE / 'reports').as_posix()
             rows.append('<tr><td><a href="' + escape(link, quote=True) + '">' + escape(case['test_id']) + '</a></td><td>'
-                        + escape(case.get('title', '')) + '</td><td>' + status + '</td><td>'
+                        + escape(case.get('title', '')) + '</td><td>' + escape(case.get('test_type', 'unspecified')) + '</td><td>' + status + '</td><td>'
                         + comment_editor(case['test_id'], result.get('error', '')) + '</td></tr>')
         index = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>All test reports</title>
@@ -161,7 +152,7 @@ def main(argv=None):
 main{max-width:1200px;margin:auto;background:white;padding:28px;border-radius:12px}
 table{width:100%;border-collapse:collapse}th,td{padding:12px;text-align:left;border:1px solid #dce2ec}
 th{background:#193b65;color:white}a{color:#185db0}</style></head><body><main>
-<h1>All test reports</h1><table><thead><tr><th>Test</th><th>Description</th><th>Status</th><th>Comments</th></tr></thead><tbody>'''
+<h1>All test reports</h1><table><thead><tr><th>Test</th><th>Description</th><th>Type</th><th>Status</th><th>Comments</th></tr></thead><tbody>'''
         index += ''.join(rows) + '</tbody></table></main>' + COMMENT_SCRIPT + '</body></html>'
         output = BASE / 'reports' / 'ALL_TEST_REPORTS.html'
         output.write_text(index, encoding='utf-8')

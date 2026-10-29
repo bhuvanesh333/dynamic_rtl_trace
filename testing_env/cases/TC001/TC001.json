@@ -9,36 +9,76 @@
     "direction": "forward"
   },
   "timeout_seconds": 120,
+  "title": "Bitwise AND signal and bit traces with direction switching",
+  "description": "In one session, verify forward a -> y and b -> y, backward y -> a and y -> b, then backward tracing of bits 3 and 2 and forward tracing of bit 2. Preserve the accumulated graph across navigation, bit selection, and direction changes.",
   "steps": [
     {
-      "input": "signal",
-      "checkpoint": "CP00",
-      "description": "1. Current Signal: `bitwise_and.a`\n 2. Mode: Signal \n3. Selected Bits: None (empty) \n4. Direction: Forward \n5. Initial Action: Display all initially reachable paths without selecting any connection.",
-      "comments": "",
-      "expected_file": "expected/TC001_initial.json"
-    },
-    {
-      "input": "1",
       "checkpoint": "CP01",
-      "description": "Signal level trace one step forward, a -> &(bitwise_and) -> z ",
-      "comments": "",
-      "expected_file": "expected/TC001.json"
+      "inputs": [
+        "signal",
+        "1"
+      ],
+      "description": "Trace a forward in signal mode; connection 1 reaches y.",
+      "expected_file": "expected/TC001_CP01_signal_forward_a_to_y.json"
     },
     {
-      "input": "1",
       "checkpoint": "CP02",
-      "description": " check : End of this branch",
-      "comments": "Expected Result: Previously generated nodes and edges should remain unchanged.",
-      "expected_file": "expected/TC002.json"
+      "inputs": [
+        "backward",
+        "2"
+      ],
+      "description": "Switch to backward at y in signal mode; connection 2 reaches a.",
+      "expected_file": "expected/TC001_CP02_signal_backward_y_to_a.json"
     },
     {
-      "input": "q",
-      "checkpoint": "CP0X",
-      "description": "Exit Check",
-      "comments": "",
-      "expected_file": "expected/TC00X.json"
+      "checkpoint": "CP03",
+      "inputs": [
+        "b",
+        "1"
+      ],
+      "description": "Go back to y while keeping backward direction; connection 1 reaches b in signal mode.",
+      "expected_file": "expected/TC001_CP03_signal_backward_y_to_b.json"
+    },
+    {
+      "checkpoint": "CP04",
+      "inputs": [
+        "forward",
+        "1"
+      ],
+      "description": "Switch to forward at b in signal mode; connection 1 reaches y.",
+      "expected_file": "expected/TC001_CP04_signal_forward_b_to_y.json"
+    },
+    {
+      "checkpoint": "CP05",
+      "inputs": [
+        "bits 3",
+        "backward",
+        "1"
+      ],
+      "description": "Select bit 3 at y, switch to backward, and follow connection 1 to b[3]. Preserve the existing signal graph and cache bit-3 mappings.",
+      "expected_file": "expected/TC001_CP05_bit3_backward_y_to_b.json"
+    },
+    {
+      "checkpoint": "CP06",
+      "inputs": [
+        "b",
+        "bits 2",
+        "backward",
+        "1"
+      ],
+      "description": "Go back to y[3], select bit 2, and follow backward connection 1 to b[2]. Preserve the graph and cached bit-3 mappings while adding bit-2 mappings.",
+      "expected_file": "expected/TC001_CP06_bit2_backward_y_to_b.json"
+    },
+    {
+      "checkpoint": "CP07",
+      "inputs": [
+        "forward",
+        "1",
+        "q"
+      ],
+      "description": "Switch to forward at b[2]; connection 1 reaches y[2]. Preserve selected bit 2 and the accumulated graph, then quit successfully.",
+      "expected_file": "expected/TC001_CP07_bit2_forward_b_to_y_exit.json"
     }
   ],
-  "title": "Forward trace with signal and exit check",
-  "description": ""
+  "test_type": "sanity"
 }

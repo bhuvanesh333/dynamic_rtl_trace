@@ -1,4 +1,4 @@
-"""Run main.py conversations and compare graph JSON at every prompt."""
+"""Run main.py conversations and compare only the final graph JSON."""
 import argparse
 import difflib
 import hashlib
@@ -28,20 +28,15 @@ def update_html_report():
         case = json.loads(file.read_text(encoding='utf-8'))
         result_file = RESULTS / case['test_id'] / 'result.json'
         result = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
-        checks = {item['step']: item for item in result.get('checkpoints', [])}
-        for number, step in enumerate(case['steps'], 1):
-            check = checks.get(number, {})
-            values = [case['test_id'], case.get('title', ''),
-                      step.get('checkpoint', f'CP{number:02d}'),
-                      step.get('description', ''),
-                      step['input'], check.get('status', 'NOT RUN'),
-                      result.get('completed_at', '—')]
-            rows.append('<tr>' + ''.join('<td>' + escape(str(v)) + '</td>' for v in values) + '</tr>')
+        values = [case['test_id'], case.get('test_type', 'unspecified'), case.get('title', ''),
+                  ' | '.join(' -> '.join(step['inputs']) for step in case['steps']),
+                  result.get('status', 'NOT RUN'), result.get('completed_at', '')]
+        rows.append('<tr>' + ''.join('<td>' + escape(str(v)) + '</td>' for v in values) + '</tr>')
     section = '''<!-- TEST_PLAN_START -->
 <section><h2>Graph test plan and status</h2>
-<p>Each test describes one workflow. Checkpoints describe what is checked before sending the next runtime input.</p>
+<p>Each test describes one workflow. Steps share a session unless arguments start a new session. Each step compares only its final graph.</p>
 <p>PASS means the graph matched the approved expectation. RECORDED means captured for review; it does not verify correctness. NOT RUN means no checkpoint result is available. Status is refreshed by the runner; reload this page after a run.</p>
-<div class="table-wrap"><table><thead><tr><th>Test</th><th>Purpose</th><th>Checkpoint</th><th>Checks</th><th>Next input</th><th>Status</th><th>Run time (IST)</th></tr></thead><tbody>'''
+<div class="table-wrap"><table><thead><tr><th>Test</th><th>Type</th><th>Purpose</th><th>Inputs</th><th>Final comparison</th><th>Run time (IST)</th></tr></thead><tbody>'''
     section += ''.join(rows) + '</tbody></table></div></section>\n<!-- TEST_PLAN_END -->'
     page = ROOT / 'main_usage.html'
     if page.exists():
@@ -101,7 +96,30 @@ def run_case(file, record=False):
         raise ValueError('Invalid test_id')
     if file.stem != name:
         raise ValueError('Case filename must match test_id')
-    arguments = dict(case['arguments'])
+    steps = case.get('steps')
+    if not isinstance(steps, list) or not steps:
+        raise ValueError('steps must be a nonempty list')
+    for step in steps:
+        inputs = step.get('inputs') if isinstance(step, dict) else None
+        if not isinstance(inputs, list) or not inputs or any(
+                not isinstance(cmd, str) or not cmd.strip() or '\n' in cmd or '\r' in cmd
+                for cmd in inputs):
+            raise ValueError('Each step.inputs must be a nonempty list of single-line command strings')
+    commands = [cmd for step in steps for cmd in step['inputs']]
+    if commands[-1].strip().lower() != 'q':
+        raise ValueError('The final input must be q to exit cleanly')
+    for index, step in enumerate(steps):
+        for pos, cmd in enumerate(step['inputs']):
+            if cmd.strip().lower() == 'q' and (
+                    pos != len(step['inputs']) - 1 or
+                    (index < len(steps) - 1 and 'arguments' not in steps[index + 1])):
+                raise ValueError('q must end a session; the next step needs arguments to start a new session')
+        if index and 'arguments' in step and steps[index - 1]['inputs'][-1].strip().lower() != 'q':
+            raise ValueError('End the previous session with q before a step with arguments')
+    paths = [expected_path(file, step, i) for i, step in enumerate(steps, 1)]
+    if len(set(paths)) != len(paths):
+        raise ValueError('Each step must have a distinct expected_file')
+    arguments = {**case['arguments'], **steps[0].get('arguments', {})}
     enabled = arguments.pop('yosys', False)
     if not isinstance(enabled, bool):
         raise ValueError('yosys must be a boolean')
@@ -116,13 +134,18 @@ def run_case(file, record=False):
     folder.mkdir(parents=True, exist_ok=True)
     if record:
         (folder / 'candidate_expected.json').unlink(missing_ok=True)
-    result = {'test_id': name, 'passed': False, 'command': command, 'checkpoints': []}
-    snapshots, transcript, expectations = [], [], []
+    result = {'test_id': name, 'passed': False, 'command': command, 'inputs': [], 'checkpoints': [], 'status': 'FAIL', 'sessions': [command]}
+    graph = None
+    snapshots, expectations = [], []
+    transcript = []
     events = queue.Queue()
-    process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-        encoding='utf-8', errors='replace',
-        env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+    def launch(command):
+        return subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            encoding='utf-8', errors='replace',
+            env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+
+    process = launch(command)
 
     def read():
         try:
@@ -136,47 +159,75 @@ def run_case(file, record=False):
 
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
+    def wait_for_graph(prompt):
+        if not isinstance(prompt, str) or not prompt:
+            raise ValueError('wait_for must be nonempty text')
+        segment = ''
+        deadline = time.monotonic() + timeout
+        while not segment.endswith(prompt):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise AssertionError(f'Timeout waiting for {prompt!r}')
+            try:
+                char = events.get(timeout=remaining)
+            except queue.Empty:
+                raise AssertionError(f'Timeout waiting for {prompt!r}') from None
+            if char is None:
+                raise AssertionError(f'Process exited before {prompt!r}')
+            transcript.append(char)
+            segment += char
+        start = segment.rfind('{\n  "current":')
+        if start < 0:
+            raise AssertionError('No graph JSON found before prompt')
+        return json.JSONDecoder().raw_decode(segment[start:])[0]
+
     try:
-        for number, step in enumerate(case['steps'], 1):
+        graph = wait_for_graph(case.get('wait_for', 'q quit: '))
+        for number, step in enumerate(steps, 1):
             result['step'] = number
             checkpoint = {'step': number, 'status': 'FAIL'}
             result['checkpoints'].append(checkpoint)
-            prompt = step.get('wait_for', 'q quit: ')
-            if not isinstance(prompt, str) or not prompt:
-                raise ValueError('wait_for must be nonempty text')
-            segment = ''
-            deadline = time.monotonic() + timeout
-            while not segment.endswith(prompt):
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise AssertionError(f'Timeout waiting for {prompt!r}')
-                try:
-                    char = events.get(timeout=remaining)
-                except queue.Empty:
-                    raise AssertionError(f'Timeout waiting for {prompt!r}') from None
-                if char is None:
-                    raise AssertionError(f'Process exited before {prompt!r}')
-                transcript.append(char)
-                segment += char
-            if step.get('check_graph', True):
-                start = segment.rfind('{\n  "current":')
-                if start < 0:
-                    raise AssertionError('No graph JSON found before prompt')
-                graph, _ = json.JSONDecoder().raw_decode(segment[start:])
-                snapshots.append({'step': number, 'graph': graph})
-                if not record:
-                    expected = json.loads(expected_path(file, step, number).read_text(encoding='utf-8'))
-                    expectations.append({'step': number, 'graph': expected})
-                    compare(graph, expected)
+            if number > 1 and 'arguments' in step:
+                reader.join(timeout=5)
+                while not events.empty():
+                    char = events.get_nowait()
+                    if char is not None:
+                        transcript.append(char)
+                process.stdout.close()
+                arguments = {**case['arguments'], **step['arguments'], 'view': 'graph'}
+                enabled = arguments.pop('yosys', False)
+                if not isinstance(enabled, bool):
+                    raise ValueError('yosys must be a boolean')
+                command = [sys.executable, '-u', str(ROOT / 'main.py'), f'yosys={str(enabled).lower()}']
+                for key, value in arguments.items():
+                    command += ['--' + key.replace('_', '-'), 'None' if value is None else str(value)]
+                result['sessions'].append(command)
+                process = launch(command)
+                reader = threading.Thread(target=read, daemon=True)
+                reader.start()
+                graph = wait_for_graph(step.get('wait_for', case.get('wait_for', 'q quit: ')))
+            for cmd in step['inputs']:
+                entry = {'step': number, 'input': cmd, 'status': 'FAIL'}
+                result['inputs'].append(entry)
+                process.stdin.write(cmd + '\n')
+                process.stdin.flush()
+                if cmd.strip().lower() == 'q':
+                    process.stdin.close()
+                    process.wait(timeout=timeout)
+                    expected_exit = case.get('expected_exit_code', 0)
+                    if process.returncode != expected_exit:
+                        raise AssertionError(f'Expected exit {expected_exit}, got {process.returncode}')
+                else:
+                    graph = wait_for_graph(step.get('wait_for', case.get('wait_for', 'q quit: ')))
+                entry['status'] = 'SENT'
+            snapshots.append({'step': number, 'graph': graph})
+            if not record:
+                expected = json.loads(expected_path(file, step, number).read_text(encoding='utf-8'))
+                expectations.append({'step': number, 'graph': expected})
+                compare(graph, expected, f'step[{number}].graph')
             checkpoint['status'] = 'RECORDED' if record else 'PASS'
-            process.stdin.write(str(step['input']) + '\n')
-            process.stdin.flush()
-        process.stdin.close()
-        process.wait(timeout=timeout)
-        expected_exit = case.get('expected_exit_code', 0)
-        if process.returncode != expected_exit:
-            raise AssertionError(f'Expected exit {expected_exit}, got {process.returncode}')
         result['passed'] = True
+        result['status'] = 'RECORDED' if record else 'PASS'
     except Exception as exc:
         result['error'] = str(exc)
     finally:
@@ -193,26 +244,18 @@ def run_case(file, record=False):
         process.stdout.close()
         result['exit_code'] = process.returncode
         result['completed_at'] = datetime.now(timezone(timedelta(hours=5, minutes=30))).isoformat(timespec='seconds')
-        if not result['passed'] and result['checkpoints']:
-            result['checkpoints'][-1]['status'] = 'FAIL'
         (folder / 'actual.json').write_text(json.dumps(snapshots, indent=2), encoding='utf-8')
-        (folder / 'expected.json').write_text(json.dumps([
-            item for item in expectations
-        ], indent=2), encoding='utf-8')
+        (folder / 'expected.json').write_text(json.dumps(expectations, indent=2), encoding='utf-8')
         diff = ''.join(difflib.unified_diff(
             json.dumps(expectations, indent=2).splitlines(keepends=True),
             json.dumps(snapshots, indent=2).splitlines(keepends=True),
             fromfile='expected.json', tofile='actual.json'))
         (folder / 'mismatch.diff').write_text(diff if not result['passed'] and not record else '', encoding='utf-8')
         if record and result['passed']:
-            if not snapshots:
-                result['passed'] = False
-                result['error'] = 'No graphs captured; nothing to approve'
-            else:
-                (folder / 'candidate_expected.json').write_text(json.dumps({
-                    'case_sha256': hashlib.sha256(file.read_bytes()).hexdigest(),
-                    'graphs': snapshots,
-                }, indent=2), encoding='utf-8')
+            (folder / 'candidate_expected.json').write_text(json.dumps({
+                'case_sha256': hashlib.sha256(file.read_bytes()).hexdigest(),
+                'graphs': snapshots,
+            }, indent=2), encoding='utf-8')
         (folder / 'result.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
         (folder / 'console.log').write_text(''.join(transcript), encoding='utf-8')
         update_html_report()

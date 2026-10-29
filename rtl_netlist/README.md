@@ -360,3 +360,14 @@ cell edges, incremental bit expansion, offsets/ascending declarations,
 forward/backward traversal, hierarchy and multiple instances, constants,
 hidden paths/cycles, visible endpoints, CLI back/root navigation, sequential
 metadata, conservative dependencies, and disk-backed/cache-loaded equivalence.
+
+### Changing trace direction interactively
+
+Enter `forward` or `backward` at any navigation prompt to trace from the current
+selection in that direction. The signal, mode, selected bits, accumulated graph,
+and cached mappings are preserved. Connections are recalculated for the active
+direction. `b` returns to the previous selection and `r` returns to the original
+root; both keep the active direction. Direction switches do not add a history entry.
+
+Example: start at `a` forward, select `1` to reach `y`, enter `backward`, then select
+an input branch. At that input, enter `forward` to trace back toward `y`.
