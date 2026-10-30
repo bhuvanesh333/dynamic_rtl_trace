@@ -1,7 +1,9 @@
 """Run main.py conversations and compare only the final graph JSON."""
 import argparse
+import codecs
 import difflib
 import hashlib
+import io
 from datetime import datetime, timedelta, timezone
 from html import escape
 import json
@@ -148,12 +150,22 @@ def run_case(file, record=False):
     process = launch(command)
 
     def read():
+        # Chunked pipe reads keep multi-megabyte graph snapshots practical.
+        # read1 returns available bytes without waiting to fill the buffer;
+        # an incremental decoder handles UTF-8 split across chunk boundaries.
+        decoder = io.IncrementalNewlineDecoder(
+            codecs.getincrementaldecoder('utf-8')(errors='replace'), translate=True)
         try:
             while True:
-                char = process.stdout.read(1)
-                if not char:
+                chunk = process.stdout.buffer.read1(65536)
+                if not chunk:
                     break
-                events.put(char)
+                text = decoder.decode(chunk)
+                if text:
+                    events.put(text)
+            tail = decoder.decode(b'', final=True)
+            if tail:
+                events.put(tail)
         finally:
             events.put(None)
 

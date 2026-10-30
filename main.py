@@ -36,6 +36,7 @@ def parse_arguments():
     parser.add_argument("--yosys-executable", type=Path,
                         help="Yosys executable (default: data/input.json yosys.executable)")
     parser.add_argument("--module")
+    parser.add_argument("--top", help="Synthesis top module; defaults to frontend auto-detection")
     parser.add_argument("--view", choices=("paths", "graph"), help="Display paths (default) or graph JSON")
     parser.add_argument("--signal-name")
     parser.add_argument("--bit-range", help="HIGH:LOW or None (default: None)")
@@ -58,6 +59,7 @@ def parse_arguments():
                         "enabled": arguments.get("yosys", True),
                         "output": arguments.get("yosys_output"),
                         "executable": arguments.get("yosys_executable"),
+                        "top": arguments.get("top"),
                     },
                 }
             rtl = config.get("rtl", {})
@@ -69,6 +71,7 @@ def parse_arguments():
                 "yosys_output": yosys.get("output"),
                 "yosys_executable": yosys.get("executable"),
                 "module": config.get("module"),
+                "top": yosys.get("top"),
                 "signal_name": config.get("signal_name"),
                 "bit_range": config.get("bit_range"),
                 "direction": config.get("direction"),
@@ -84,6 +87,9 @@ def parse_arguments():
                 args.yosys = "yosys=true" if enabled else "yosys=false"
         except (OSError, ValueError) as exc:
             parser.error(f"Cannot load config: {exc}")
+    if args.top is not None and (not isinstance(args.top, str) or
+                                 not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]*", args.top)):
+        parser.error("--top must be a simple SystemVerilog module identifier")
     args.yosys = args.yosys or "yosys=true"
     args.view = args.view or "paths"
     if args.view not in ("paths", "graph"):
@@ -114,7 +120,7 @@ def parse_arguments():
 
 
 def main(*, run_yosys, rtl_workspace, yosys_output=None, yosys_executable=None,
-         module, signal_name, bit_range, direction, view="paths"):
+         module, signal_name, bit_range, direction, view="paths", top=None):
     log_file = setup_logging()
     logger.info("Starting run (yosys=%s); log: %s", run_yosys, log_file)
     rtl_folder = Path(rtl_workspace).resolve()
@@ -153,7 +159,6 @@ def main(*, run_yosys, rtl_workspace, yosys_output=None, yosys_executable=None,
             source_text = sv_file.read_text(encoding="utf-8", errors="strict")
             for include_name in re.findall(r'^\s*`include\s+"([^"]+)"', source_text, re.MULTILINE):
                 included_path = (sv_file.parent / include_name).resolve()
-                print(included_path)
                 if included_path.exists():
                     included_files.add(included_path)
 
@@ -169,7 +174,11 @@ def main(*, run_yosys, rtl_workspace, yosys_output=None, yosys_executable=None,
 
         include_dirs.update(file.parent.resolve() for file in sv_files)
         include_dirs.update(file.parent.resolve() for file in rtl_folder.rglob("*.svh"))
-
+        include_dirs.update(
+            folder.resolve()
+            for folder in rtl_folder.rglob("include")
+            if folder.is_dir()
+        )
         lines = [
             "-D SYNTHESIS=1",
             *[
@@ -193,8 +202,9 @@ def main(*, run_yosys, rtl_workspace, yosys_output=None, yosys_executable=None,
     # --------------------------------------------------
 
         lines = [
-            f'read_slang --single-unit --no-proc --best-effort-hierarchy --error-limit 0 -f {sources.name}',
-            "hierarchy -auto-top",
+            f'read_slang --single-unit --no-proc --best-effort-hierarchy --error-limit 0 '
+            f'{"--top " + top + " " if top else ""}-f {sources.name}',
+            f'hierarchy -top {top}' if top else 'hierarchy -auto-top',
             "proc -noopt",
             "memory_collect",
             f'tee -o "{(yosys_output_dir / "gate_stats.txt").as_posix()}" stat',
@@ -318,7 +328,7 @@ if __name__ == "__main__":
         main(run_yosys=args.yosys == "yosys=true", rtl_workspace=args.rtl_workspace,
              yosys_output=args.yosys_output, module=args.module, signal_name=args.signal_name,
              bit_range=args.bit_range, direction=args.direction,
-             yosys_executable=args.yosys_executable, view=args.view)
+             yosys_executable=args.yosys_executable, view=args.view, top=args.top)
     except Exception as exc:
         logger.exception("Run failed")
         print(f"Run failed: {exc}", file=sys.stderr)

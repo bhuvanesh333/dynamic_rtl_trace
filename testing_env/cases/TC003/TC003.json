@@ -1,0 +1,35 @@
+{
+  "test_id": "TC003",
+  "arguments": {
+    "yosys": true,
+    "rtl_workspace": "Design/test_designs/example/reconvergent_example",
+    "yosys_output": "Design/test_designs/example/reconvergent_example/yosys_file",
+    "top": "reconvergent_example",
+    "module": "reconvergent_example",
+    "signal_name": "a",
+    "bit_range": "None",
+    "direction": "forward"
+  },
+  "timeout_seconds": 30,
+  "title": "AXI hidden-path reconvergence regression",
+  "description": "Replay the 12 connection selections that previously stalled at i_demux_simple.slv_req_i. Require a prompt within 30 seconds, verify representative paths and accumulated topology, and repeat the same selection to exercise cached traversal.",
+  "test_type": "Sanity-Test",
+  "steps": [
+    {
+      "checkpoint": "CP01",
+      "inputs": [
+        "1"
+      ],
+      "description": "",
+      "expected_file": "expected/TC003_init"
+    },
+    {
+      "checkpoint": "CP02",
+      "inputs": [
+        "q"
+      ],
+      "description": "Trace Exit.",
+      "expected_file": "expected/TC002_CP03_trace_exit.json"
+    }
+  ]
+}

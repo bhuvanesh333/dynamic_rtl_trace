@@ -104,6 +104,19 @@ Open [trace_engine.py](tracing/trace_engine.py) in this order:
 Visible signals become navigation choices. Hidden intermediate signals are
 followed automatically. `step_by_step=True` also exposes hidden endpoints.
 
+Hidden traversal uses breadth-first search with one shortest prefix per exact
+`TraceSelection` (signal, mode, and selected bits). Every terminal connection
+still has a navigation path, including parallel terminal edges; alternative
+routes into the same hidden selection stay in the accumulated graph instead
+of multiplying the displayed paths. Cycles that close onto a prefix ancestor
+and hidden dead ends remain navigation choices. Bit subsets are separate states,
+so reaching a hidden signal with bit 0 never suppresses a route carrying bit 1.
+
+Path ordering can change when hidden routes reconverge: shortest prefixes are
+chosen deterministically rather than enumerating every possible route. This
+bounds repeated traversal by reachable selections and their connections, rather
+than the potentially exponential number of hidden-route combinations.
+
 ### 5. Read the stored state: tracing/bfs_graph.py
 
 Open [bfs_graph.py](tracing/bfs_graph.py). Focus on:
@@ -371,3 +384,12 @@ root; both keep the active direction. Direction switches do not add a history en
 
 Example: start at `a` forward, select `1` to reach `y`, enter `backward`, then select
 an input branch. At that input, enter `forward` to trace back toward `y`.
+
+### Selecting the synthesis top
+
+Use `--top axi_xbar_top` or `yosys.top` in the regular config to select the
+elaboration top. Test-case configs use `arguments.top`. `--module` continues to
+select the instance/module to trace; it can be a module below the synthesis top.
+When `top` is omitted, automatic top detection remains enabled. The AXI crossbar
+config selects `axi_xbar_top` and requires `axi/src/axi_intf.sv`, restored from the
+official pulp-platform AXI source (see `axi/UPSTREAM_INTERFACE.md` in that design).

@@ -1,4 +1,6 @@
 """Incremental signal exploration and explicit, on-demand bit tracing."""
+from collections import deque
+
 from rtl_netlist.tracing.bfs_graph import BFSGraph
 from rtl_netlist.tracing.connectivity import Connectivity
 from rtl_netlist.models import TraceSelection
@@ -65,27 +67,60 @@ class TraceEngine:
         """Expand the selection and return paths to the next visible endpoints.
 
         Signal selections discover topology; bit selections calculate only the
-        missing bit mappings. Hidden signals are followed automatically.
+        missing bit mappings. Hidden signals are followed automatically using
+        one shortest prefix per exact selection; alternate hidden-route
+        permutations remain in topology rather than being enumerated as paths.
         """
         direction = direction or graph.direction
         self.validate_direction(direction)
         paths = []
-        stack = [(selection, [], frozenset())]
-        while stack:
-            current, path, visited = stack.pop()
+        # Each selection gets one shortest hidden prefix. Enumerating every
+        # simple path through reconverging aliases is exponential, even when
+        # topology expansion itself is cached. Keep every terminal connection
+        # while sharing the prefix of already discovered hidden selections.
+        parents = {selection: None}
+        pending = deque([selection])
+        terminals = set()
+
+        def add_path(current, edge=None, target=None):
+            target = current if target is None else target
+            key = (target, edge)
+            if key in terminals:
+                return
+            terminals.add(key)
+            path = [] if edge is None else [edge]
+            while parents[current] is not None:
+                current, incoming = parents[current]
+                path.append(incoming)
+            path.reverse()
+            paths.append((path, target))
+
+        def closes_cycle(current, target):
+            while True:
+                if current == target:
+                    return True
+                parent = parents[current]
+                if parent is None:
+                    return False
+                current = parent[0]
+
+        while pending:
+            current = pending.popleft()
             self.expand(graph, current, direction)
             self._drain_queue(graph)
             edges = graph.connections(current, direction)
-            if not edges and path:
-                paths.append((path, current))
+            if not edges and parents[current] is not None:
+                add_path(current)
+            # Preserve connection ordering for selections with direct choices.
             for edge in reversed(edges):
                 target = edge.target_selection()
-                next_path = path + [edge]
-                if (step_by_step or not graph.signal(target.signal_id).hidden
-                        or target in visited or target == current):
-                    paths.append((next_path, target))
-                else:
-                    stack.append((target, next_path, visited | {current}))
+                if step_by_step or not graph.signal(target.signal_id).hidden:
+                    add_path(current, edge, target)
+                elif target not in parents:
+                    parents[target] = (current, edge)
+                    pending.append(target)
+                elif closes_cycle(current, target):
+                    add_path(current, edge, target)
         return paths
 
     def _connect_signal_wires(self, graph, current, path, module, wires, cell, direction, kind=None):
