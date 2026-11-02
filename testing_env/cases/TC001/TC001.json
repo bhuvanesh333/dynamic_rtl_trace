@@ -6,7 +6,7 @@
     "yosys_output": "Design/test_designs/ALU/yosys_file",
     "top": "alu_top",
     "module": "alu_top",
-    "signal_name": "req_a_i",
+    "signal_name": "rst_ni",
     "bit_range": "None",
     "direction": "forward"
   },

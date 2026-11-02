@@ -1,6 +1,6 @@
 # Modular ALU
 
-Synthesizable SystemVerilog ALU with seven hierarchical modules and a shared
+Synthesizable SystemVerilog ALU with three hierarchical modules and a shared
 opcode package. The default data width is 32 bits; 8, 16 and 64 bits are also
 supported. One request may be outstanding. The response supports backpressure
 and returns the original transaction tag.
@@ -18,8 +18,8 @@ shift by zero. Arithmetic wraps; there is no saturation or divider.
 ## Architecture and interface
 
 `alu_top` contains the IDLE, EXEC, MUL_WAIT and RESP controller, input registers,
-`u_datapath`, `u_multiplier`, and response registers. The combinational datapath
-instantiates arithmetic, logic, compare, and shift modules. The sequential
+`u_datapath`, `u_multiplier`, and response registers. The combinational datapath contains arithmetic, logic, comparison, and shift
+operations in one module. The sequential
 multiplier uses a conditional add and shift algorithm, with no RTL `*` operator.
 
 Requests transfer on `req_valid_i && req_ready_o` at a rising clock edge.
@@ -67,7 +67,7 @@ edge before state updates. The multiplier figure explicitly compresses time.
 python main.py --config Design/test_designs/ALU/alu_trace_config.json --view paths
 ```
 
-Good entry points include `req_a_i`, `operand_a_q`, `u_datapath.u_arithmetic.result_o`,
+Good entry points include `req_a_i`, `operand_a_q`, `u_datapath.result_o`,
 and `u_multiplier.accumulator_q`. Change module/signal selection as appropriate;
 the nested names above describe hierarchy, not necessarily a local signal name.
 `rtl/files.f` lists compilation order and is relative to `rtl/`.
