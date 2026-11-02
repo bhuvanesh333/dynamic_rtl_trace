@@ -1,0 +1,118 @@
+{
+  "design": "alu_top",
+  "checks": [
+    {
+      "check": "compile_w8",
+      "status": "PASS",
+      "seconds": 0.341
+    },
+    {
+      "check": "sim_w8",
+      "status": "PASS",
+      "seconds": 0.119,
+      "width": 8,
+      "transactions": 530,
+      "cancellations": 6,
+      "cycles": 3778
+    },
+    {
+      "check": "compile_w16",
+      "status": "PASS",
+      "seconds": 0.188
+    },
+    {
+      "check": "sim_w16",
+      "status": "PASS",
+      "seconds": 0.118,
+      "width": 16,
+      "transactions": 530,
+      "cancellations": 6,
+      "cycles": 4169
+    },
+    {
+      "check": "compile_w32",
+      "status": "PASS",
+      "seconds": 0.166
+    },
+    {
+      "check": "sim_w32",
+      "status": "PASS",
+      "seconds": 0.165,
+      "width": 32,
+      "transactions": 530,
+      "cancellations": 6,
+      "cycles": 5337
+    },
+    {
+      "check": "compile_w64",
+      "status": "PASS",
+      "seconds": 0.207
+    },
+    {
+      "check": "sim_w64",
+      "status": "PASS",
+      "seconds": 0.328,
+      "width": 64,
+      "transactions": 530,
+      "cancellations": 6,
+      "cycles": 6632
+    },
+    {
+      "check": "timing_demo",
+      "status": "PASS",
+      "seconds": 0.074
+    },
+    {
+      "check": "yosys_w8",
+      "status": "PASS",
+      "seconds": 0.18,
+      "width": 8,
+      "modules": 7,
+      "inferred_latches": 0
+    },
+    {
+      "check": "yosys_w16",
+      "status": "PASS",
+      "seconds": 0.183,
+      "width": 16,
+      "modules": 7,
+      "inferred_latches": 0
+    },
+    {
+      "check": "yosys_w32",
+      "status": "PASS",
+      "seconds": 0.228,
+      "width": 32,
+      "modules": 7,
+      "inferred_latches": 0
+    },
+    {
+      "check": "yosys_w64",
+      "status": "PASS",
+      "seconds": 0.259,
+      "width": 64,
+      "modules": 7,
+      "inferred_latches": 0
+    }
+  ],
+  "verified_widths": [
+    8,
+    16,
+    32,
+    64
+  ],
+  "seed": "0x6d2b79f5",
+  "total_transactions": 2120,
+  "total_cancellations": 24,
+  "source_sha256": {
+    "rtl/alu_pkg.sv": "b04eaca065b4894d7d7d9309ce33816255c43289e8f6c022f668514640140829",
+    "rtl/alu_arithmetic.sv": "2b58a776718d322747de3059564886c00449d3d664d6be94b88287be46d75c03",
+    "rtl/alu_logic.sv": "c8247d3b5e530ecde5458c4a2dfd04277b2d96951756dcdb58cdf1235027636d",
+    "rtl/alu_compare.sv": "962c0ede767f20759d482633591b5389e62c321d8c072d440b0db72b5654cbb5",
+    "rtl/alu_shifter.sv": "e2d4cce654a05fa8358a0ef229f33157bf3c0840305d932bcb2e0208ac7fe4e1",
+    "rtl/alu_datapath.sv": "0162f1d474f6aca558e62febac26c2aa19d877863b1d86a21156e20a7d1b319c",
+    "rtl/alu_multiplier.sv": "109b4be0e43e80835fb43cc34454c2e8b55b71ffb48de910af9b388b60c58eb1",
+    "rtl/alu_top.sv": "111ad59362629fa9f8821ce60d5cb60ad038f5a0a03e763e9065f452e982ef1b",
+    "tb/tb_alu.sv": "07a5b35871f4a2067fb3fcfbf60b8e4b258a9f9a074783fe1b823032169302e6"
+  }
+}

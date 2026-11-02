@@ -14,7 +14,12 @@ logs/
 *.log
 
 # Generated synthesis and simulation artifacts
-/Design/
+/Design/*
+!/Design/test_designs/
+/Design/test_designs/*
+!/Design/test_designs/ALU/
+/Design/test_designs/ALU/build/
+/Design/test_designs/ALU/docs/qa/
 yosys_file/
 *.vcd
 *.fst

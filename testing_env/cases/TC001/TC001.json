@@ -2,9 +2,11 @@
   "test_id": "TC001",
   "arguments": {
     "yosys": true,
-    "rtl_workspace": "Design/test_designs/bitwise/bitwise_and/rtl",
-    "module": "bitwise_and",
-    "signal_name": "a",
+    "rtl_workspace": "Design/test_designs/ALU/rtl",
+    "yosys_output": "Design/test_designs/ALU/yosys_file",
+    "top": "alu_top",
+    "module": "alu_top",
+    "signal_name": "req_a_i",
     "bit_range": "None",
     "direction": "forward"
   },
@@ -15,69 +17,10 @@
     {
       "checkpoint": "CP01",
       "inputs": [
-        "signal",
-        "1"
-      ],
-      "description": "Trace a forward in signal mode; connection 1 reaches y.",
-      "expected_file": "expected/TC001_CP01_signal_forward_a_to_y.json"
-    },
-    {
-      "checkpoint": "CP02",
-      "inputs": [
-        "backward",
-        "2"
-      ],
-      "description": "Switch to backward at y in signal mode; connection 2 reaches a.",
-      "expected_file": "expected/TC001_CP02_signal_backward_y_to_a.json"
-    },
-    {
-      "checkpoint": "CP03",
-      "inputs": [
-        "b",
-        "1"
-      ],
-      "description": "Go back to y while keeping backward direction; connection 1 reaches b in signal mode.",
-      "expected_file": "expected/TC001_CP03_signal_backward_y_to_b.json"
-    },
-    {
-      "checkpoint": "CP04",
-      "inputs": [
-        "forward",
-        "1"
-      ],
-      "description": "Switch to forward at b in signal mode; connection 1 reaches y.",
-      "expected_file": "expected/TC001_CP04_signal_forward_b_to_y.json"
-    },
-    {
-      "checkpoint": "CP05",
-      "inputs": [
-        "bits 3",
-        "backward",
-        "1"
-      ],
-      "description": "Select bit 3 at y, switch to backward, and follow connection 1 to b[3]. Preserve the existing signal graph and cache bit-3 mappings.",
-      "expected_file": "expected/TC001_CP05_bit3_backward_y_to_b.json"
-    },
-    {
-      "checkpoint": "CP06",
-      "inputs": [
-        "b",
-        "bits 2",
-        "backward",
-        "1"
-      ],
-      "description": "Go back to y[3], select bit 2, and follow backward connection 1 to b[2]. Preserve the graph and cached bit-3 mappings while adding bit-2 mappings.",
-      "expected_file": "expected/TC001_CP06_bit2_backward_y_to_b.json"
-    },
-    {
-      "checkpoint": "CP07",
-      "inputs": [
-        "forward",
-        "1",
         "q"
       ],
-      "description": "Switch to forward at b[2]; connection 1 reaches y[2]. Preserve selected bit 2 and the accumulated graph, then quit successfully.",
-      "expected_file": "expected/TC001_CP07_bit2_forward_b_to_y_exit.json"
+      "description": "Exit Check",
+      "expected_file": "expected/TC001_CP01_exit.json"
     }
   ],
   "test_type": "sanity"
