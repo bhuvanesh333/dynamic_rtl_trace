@@ -23,13 +23,6 @@ SEQUENTIAL_CELL_TYPES = LATCH_CELL_TYPES | {
     "$aldffe",
 }
 
-TRANSPARENT_CELL_TYPES = {
-    "$buf",
-    "$pos",
-    "$_BUF_",
-}
-
-
 class Connectivity:
     def __init__(self, index):
         self.index = index
@@ -152,7 +145,6 @@ class Connectivity:
                     for pin_name, pin_bits in connections.items()
                 },
                 is_sequential=cell_data["type"] in SEQUENTIAL_CELL_TYPES,
-                is_transparent=cell_data["type"] in TRANSPARENT_CELL_TYPES,
                 is_submodule=cell_data["type"] in self.index.modules,
             )
 

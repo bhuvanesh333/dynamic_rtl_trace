@@ -40,20 +40,6 @@ class BFSGraph:
             self._observer = previous
 
     @property
-    def mode(self):
-        """Mode of the original root selection; navigation stores its own selection."""
-        return self.root_selection.mode
-
-    @property
-    def root_id(self):
-        return self.root_selection.signal_id
-
-    @property
-    def root_bits(self):
-        """Compatibility view; new callers should use root_selection."""
-        return self.root_selection.bits if self.mode == "bit" else None
-
-    @property
     def edges(self):
         """Read-only snapshot; topology is stored only in outgoing_edges."""
         return frozenset(edge for outgoing in self.outgoing_edges.values() for edge in outgoing.values())

@@ -6,9 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 from logger import logger, log_yosys_output, setup_logging
-from rtl_netlist import NetlistJsonParser
+from rtl_netlist import NetlistJsonParser, TraceSelection
 from rtl_netlist.cli.traversal_metrics import TraversalMetrics
-from rtl_netlist import TraceSelection
 from rtl_netlist.cli.navigator import navigate
 
 INPUT_JSON = Path(__file__).resolve().parent / "data" / "input.json"
@@ -323,7 +322,6 @@ def main(*, run_yosys, rtl_workspace, yosys_output=None, yosys_executable=None,
         navigate(netlist_json, graph, direction, initial_metrics=initial_metrics, view=view)
 
 if __name__ == "__main__":
-    setup_logging()
     args = parse_arguments()
     try:
         main(run_yosys=args.yosys == "yosys=true", rtl_workspace=args.rtl_workspace,

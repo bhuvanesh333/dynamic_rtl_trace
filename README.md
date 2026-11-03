@@ -1,85 +1,40 @@
 # Dynamic RTL trace
 
-Two independent backends serve different views of a design:
+Explore synthesized signal and cell connectivity through the Yosys netlist
+backend. Start with whole signals, then refine selected RTL bits as needed.
+Hidden intermediate signals are followed automatically; visible endpoints become
+interactive navigation choices.
 
-| Backend | Entry point | Purpose |
-| --- | --- | --- |
-| [Slang RTL source](rtl_source_trace/README.md) | `python -m rtl_source_trace` | Select a signal or RTL location; navigate drivers/loads in the terminal |
-| [Yosys netlist](rtl_netlist/README.md) | `python main.py` | Explore synthesized structural signal/cell connectivity with optional bit refinement |
+## Run
 
-The Slang backend uses the [standalone AST exporter](pyslang/README.md).
-It does not invoke Yosys. Both workflows should use matching source files,
-includes, defines, top module, and parameter settings when comparing results.
-There is no verified source-to-Yosys mapping between these backends yet.
-
-## Try RTL source tracing in the CLI
+Install dependencies with `python -m pip install -r requirements.txt`, then run:
 
 ```powershell
-.\venv\Scripts\python.exe pyslang/dump_ast.py --sources tests/rtl_trace/sources.f --top trace_top --output logs/example_ast.json
-.\venv\Scripts\python.exe -m rtl_source_trace --ast logs/example_ast.json --instance trace_top --signal-name q
+.\venv\Scripts\python.exe main.py --config data/input.json
 ```
 
-Use connection numbers, `forward`, `backward`, `source N`, `b`, `r`, and `q`.
-With only `--ast`, choose the instance and signal interactively. `--view graph`
-prints schematic JSON in the terminal. No HTML or browser is required.
-The source backend currently reports conservative whole-symbol dependencies;
-see its README for supported constructs and limitations.
-
-Run regression checks with:
+The config selects RTL sources, the Yosys executable and output directory, the
+synthesis top, and the initial signal and direction. CLI arguments override its
+values. To reuse an existing netlist:
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe main.py yosys=false --config data/input.json
 ```
 
-Tests need the standalone SystemVerilog Slang compiler and verify terminal
-navigation through a scripted CLI session. The [graph test harness](testing_env/README.md)
-remains available for the existing Yosys CLI workflows.
+At the navigation prompt, use a connection number to continue, `bits 3` or
+`bits 3:0` to refine bits, `bits all` for all bits, `signal` for whole-signal
+tracing, `forward` / `backward` to change direction, `b` to go back, `r` to
+restore the root, and `q` to quit. Use `--view graph` for graph JSON output.
 
+## References and verification
 
-## Complete command references
+- [Backend architecture, tracing API and CLI](rtl_netlist/README.md)
+- [Scripted graph tests and reports](testing_env/README.md)
 
-- [RTL tracing: every startup option, interactive command and example](rtl_source_trace/README.md#complete-cli-command-reference)
-- [AST generation: every exporter option and example](pyslang/README.md#complete-exporter-options)
-- [Existing Yosys netlist tracing and navigation](rtl_netlist/README.md)
-- [Sequential graph test harness and report commands](testing_env/README.md)
-
-### DFF commands
+Run the graph comparisons with:
 
 ```powershell
-cd C:\Bhuvanesh\formal_tool\dynamic_rtl_trace
-
-# 1. Generate source-aware AST
-.\venv\Scripts\python.exe pyslang/dump_ast.py --sources Design/test_designs/sequential/DFF/yosys_file/sources.f --top dff_example
-
-# 2. Start interactive CLI tracing
-.\venv\Scripts\python.exe -m rtl_source_trace --ast Design/test_designs/sequential/DFF/yosys_file/ast_source.json --instance dff_example --signal-name q --direction forward
+.\venv\Scripts\python.exe testing_env/scripts/run_graph_tests.py --all
 ```
 
-At the navigation prompt:
-
-```text
-1
-forward
-backward
-source
-source 1
-signal
-occurrence
-depth 2
-events on
-events off
-control on
-control off
-graph
-paths
-issues
-b
-r
-q
-```
-
-Connection numbers select the latest displayed endpoints. `source N` displays
-that connection's RTL assignment. `b` goes back; `r` restores the root. Mode and
-filter commands update the current traversal. Exact bit tracing is unsupported
-in the source backend. See the command references above for selection by source
-location, instance prompts, graph JSON output, scripted sessions and defaults.
+The configured Yosys executable is required for cases that regenerate a netlist.

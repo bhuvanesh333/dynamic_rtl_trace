@@ -1,21 +1,6 @@
 # Signal exploration and on-demand bit refinement
 
-## RTL source tracing versus netlist tracing
-
-This package and `main.py` remain the Yosys structural netlist backend.
-The independent [Slang RTL source backend](../rtl_source_trace/README.md)
-supports file/line/column selection, interactive CLI driver/load tracing,
-and source-linked schematic JSON in the terminal. Run it with `python -m rtl_source_trace`.
-See the [complete source CLI command reference](../rtl_source_trace/README.md#complete-cli-command-reference)
-for all source-backend startup options, interactive commands and examples.
-The source dependency graph is separate from the synthesized netlist graph;
-no verified cross-mapping between the two backends is currently provided.
-
-## Inspect the Slang AST
-
-Use the standalone [AST export runner](../pyslang/README.md) to export
-`ast_source.json` with source file, line, column, and expression ranges.
-It reuses an existing `sources.f` and does not change the synthesis pipeline.
+This package and `main.py` provide structural signal tracing from Yosys netlists.
 
 ## CLI display views
 
@@ -104,8 +89,6 @@ on the first pass:
 4. `trace()` asks the engine for paths from the current selection.
 
 This file coordinates the components. The tracing algorithm lives in the engine.
-Read the compatibility adapters (`start`, `refine`, `connection_paths`, etc.)
-after understanding the main API above.
 
 ### 4. Read the algorithm: tracing/trace_engine.py
 
@@ -173,11 +156,8 @@ The hierarchy index answers **where the signal belongs**. The loader answers
 
 ### 9. Use tests as worked examples
 
-Read [test_signal_graph.py](../testing/test_signal_graph.py), starting with
-`parser_for()` and `example()` for small netlists. Then read
-`test_trace_switches_modes_and_reuses_cached_mappings()` to see signal mode,
-bit mode and cache reuse together. Other cases cover hierarchy, constants,
-hidden paths, cycles and navigation.
+Read the [graph test harness](../testing_env/README.md) and its case definitions
+for scripted CLI sessions and approved graph expectations.
 
 ## Follow one complete trace
 
@@ -300,15 +280,6 @@ both modes, and forward/backward expansion state stays separate.
 - Repeated bit selections reuse mappings; new selections calculate missing work.
   Conservative signal branches stay available when returning to signal mode.
 
-## Compatibility
-
-The parser retains `start`, `refine`, `expand_signal`, `select_bits`, and
-`connection_paths` as adapters for older callers. Only these adapters translate
-the old bits-or-None/tuple representation. New code, the navigator and the
-benchmark use `start_trace`, `explore_signal`, `trace_bits`, and explicit
-`TraceSelection` values. The old `graph.root_id` / `root_bits` attributes are
-computed compatibility properties; new code uses `root_selection`.
-
 ## Navigator
 
 Run `python main.py yosys=false` to reuse the configured netlist. With
@@ -373,23 +344,8 @@ close, or `cache_dir=...` to choose another persistent cache location. The modul
 LRU remains bounded by `cache_size` (module count, not byte size). Hierarchy
 metadata is kept in RAM; a large module or hierarchy can still use significant RAM.
 
-Run `python testing/ijson_memory_test.py --import-only` to measure opening and
-reopening the cache. Omit `--import-only` to also measure module reads and a
-temporary JSON export. Reports include sampled RSS and whether the cache was reused.
-
-Run `python -m unittest discover -s testing -p test_*.py`.
-Run `python testing/trace_mode_benchmark.py Design/adder_4bit/yosys_file/netlist.json`
-to measure module-store opening, signal startup, first bit refinement, and cached
-refinement separately. Select other inputs with `--instance`, `--signal`,
-`--direction`, and `--bit`. Results go to `logs/trace_modes_benchmark_report.json`.
-These are wall-clock measurements and include OS caching effects.
-
-Tests cover deferred bit calculation, mode changes and navigation history,
-one root for full/range/single-bit traces, shared nodes, separate
-cell edges, incremental bit expansion, offsets/ascending declarations,
-forward/backward traversal, hierarchy and multiple instances, constants,
-hidden paths/cycles, visible endpoints, CLI back/root navigation, sequential
-metadata, conservative dependencies, and disk-backed/cache-loaded equivalence.
+Run `python testing_env/scripts/run_graph_tests.py --all` to compare the scripted
+CLI workflows against their approved graph expectations.
 
 ### Changing trace direction interactively
 

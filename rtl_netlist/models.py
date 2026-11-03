@@ -6,15 +6,6 @@ Direction = Literal["input", "output", "inout"]
 
 
 @dataclass
-class SourceLocation:
-    file: str
-    start_line: int
-    start_column: int | None = None
-    end_line: int | None = None
-    end_column: int | None = None
-
-
-@dataclass
 class Signal:
     id: str
     name: str
@@ -85,9 +76,7 @@ class Cell:
     cell_type: str
     hierarchy: str
     pins: dict[str, CellPin]
-    source: SourceLocation | None = None
     is_sequential: bool = False
-    is_transparent: bool = False
     is_submodule: bool = False
 
 
