@@ -1,5 +1,22 @@
 # Signal exploration and on-demand bit refinement
 
+## RTL source tracing versus netlist tracing
+
+This package and `main.py` remain the Yosys structural netlist backend.
+The independent [Slang RTL source backend](../rtl_source_trace/README.md)
+supports file/line/column selection, interactive CLI driver/load tracing,
+and source-linked schematic JSON in the terminal. Run it with `python -m rtl_source_trace`.
+See the [complete source CLI command reference](../rtl_source_trace/README.md#complete-cli-command-reference)
+for all source-backend startup options, interactive commands and examples.
+The source dependency graph is separate from the synthesized netlist graph;
+no verified cross-mapping between the two backends is currently provided.
+
+## Inspect the Slang AST
+
+Use the standalone [AST export runner](../pyslang/README.md) to export
+`ast_source.json` with source file, line, column, and expression ranges.
+It reuses an existing `sources.f` and does not change the synthesis pipeline.
+
 ## CLI display views
 
 Use `--view paths` (the default) for numbered connection paths, or `--view graph`

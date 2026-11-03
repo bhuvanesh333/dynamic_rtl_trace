@@ -1,27 +1,32 @@
 {
   "test_id": "TC001",
+  "test_type": "sanity",
+  "title": "rtl_netlist: req_a_i one-step forward and backward schematic traces",
+  "description": "Run two independent rtl_netlist CLI sessions from alu_top.req_a_i. Test 1 checks the initial forward trace to the next visible endpoints. Test 2 checks the initial backward trace; req_a_i is a top-level input and has no internal driver. The initial display performs one trace expansion, so q captures that graph without navigating an additional endpoint.",
   "arguments": {
     "yosys": true,
     "rtl_workspace": "Design/test_designs/ALU/rtl",
     "yosys_output": "Design/test_designs/ALU/yosys_file",
     "top": "alu_top",
     "module": "alu_top",
-    "signal_name": "rst_ni",
+    "signal_name": "req_a_i",
     "bit_range": "None",
     "direction": "forward"
   },
   "timeout_seconds": 120,
-  "title": "Bitwise AND signal and bit traces with direction switching",
-  "description": "In one session, verify forward a -> y and b -> y, backward y -> a and y -> b, then backward tracing of bits 3 and 2 and forward tracing of bit 2. Preserve the accumulated graph across navigation, bit selection, and direction changes.",
   "steps": [
     {
-      "checkpoint": "CP01",
-      "inputs": [
-        "q"
-      ],
-      "description": "Exit Check",
-      "expected_file": "expected/TC001_CP01_exit.json"
+      "checkpoint": "CP01_FORWARD",
+      "inputs": ["q"],
+      "description": "Test 1: one-step forward schematic trace from req_a_i to its next visible loads through synthesized temporary nets/cells.",
+      "expected_file": "expected/TC001_CP01_forward.json"
+    },
+    {
+      "checkpoint": "CP02_BACKWARD",
+      "arguments": {"yosys": false, "direction": "backward"},
+      "inputs": ["q"],
+      "description": "Test 2: fresh one-step backward schematic trace from req_a_i using the same netlist. Expect only the root node, with no driver edges or paths.",
+      "expected_file": "expected/TC001_CP02_backward.json"
     }
-  ],
-  "test_type": "sanity"
+  ]
 }

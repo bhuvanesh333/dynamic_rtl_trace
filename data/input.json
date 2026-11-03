@@ -1,15 +1,15 @@
 {
     "rtl": {
-        "workspace": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/axi_xbar"
+        "workspace": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/test_designs/sequential/DFF/rtl"
     },
     "yosys": {
         "enabled": true,
         "executable": "C:/Users/Bhuvanesh/Downloads/oss-cad-suite-windows-x64-20260904/oss-cad-suite-windows-x64-20260904/oss-cad-suite/bin/yosys.exe",
-        "output": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/axi_xbar/yosys_file",
-        "top": "axi_xbar_top"
+        "output": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/test_designs/sequential/DFF/yosys_file",
+        "top": "dff_example"
     },
-    "module": "axi_xbar_top",
-    "signal_name": "slv_ports_req_i",
+    "module": "dff_example",
+    "signal_name": "q",
     "bit_range": "None",
     "direction": "forward"
 }
