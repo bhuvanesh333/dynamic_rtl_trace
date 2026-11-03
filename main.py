@@ -207,6 +207,7 @@ def main(*, run_yosys, rtl_workspace, yosys_output=None, yosys_executable=None,
             f'hierarchy -top {top}' if top else 'hierarchy -auto-top',
             "proc -noopt",
             "memory_collect",
+            "opt_clean",  # Remove unused cells and wires
             f'tee -o "{(yosys_output_dir / "gate_stats.txt").as_posix()}" stat',
             f'write_json "{netlist_json.as_posix()}"'
         ]

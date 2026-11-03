@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test plan</title><style>
+body{font:16px/1.6 system-ui,sans-serif;background:#f4f6fa;color:#172338;margin:0;padding:30px}
+main{max-width:1200px;margin:auto;background:white;padding:28px;border-radius:12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border:1px solid #dce2ec;vertical-align:top;white-space:pre-wrap}
+th{background:#193b65;color:white}tr:nth-child(even){background:#f6f8fc}
+small{color:#536174}</style></head><body><main><h1>TC001</h1><p><strong>Test type:</strong> sanity</p><p><strong>RTL workspace:</strong> <a href="#" data-open-rtl="TC001"><code>Design/test_designs/ALU/rtl</code></a> <small id="rtl-open-status" role="status" aria-live="polite"></small></p><p><strong>Final comparison:</strong> RECORDED</p><p>Steps share a session unless step arguments start a new one. Each step compares its final graph after all of its inputs.</p><div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Inputs</th><th>Description</th><th>Final comparison</th><th>Comments</th></tr></thead><tbody><tr><td>CP01_FORWARD</td><td>q</td><td>Test 1: one-step forward schematic trace from req_a_i to its next visible loads through synthesized temporary nets/cells.</td><td>RECORDED</td><td><div data-comment-key="TC001:CP01_FORWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>CP02_BACKWARD</td><td>q</td><td>Test 2: fresh one-step backward schematic trace from req_a_i using the same netlist. Expect only the root node, with no driver edges or paths.</td><td>RECORDED</td><td><div data-comment-key="TC001:CP02_BACKWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr></tbody></table></div></main><script>
+document.querySelectorAll('[data-open-rtl]').forEach(link => {
+  link.addEventListener('click', async event => {
+    event.preventDefault();
+    const status = document.getElementById('rtl-open-status');
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open this report through serve_reports.py to open the folder.';
+      return;
+    }
+    try {
+      const response = await fetch('/api/open-rtl', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: link.dataset.openRtl})});
+      if (!response.ok) throw new Error(await response.text());
+      status.textContent = 'Folder opened in Explorer.';
+    } catch (error) { status.textContent = 'Could not open folder: ' + error.message; }
+  });
+});
+document.querySelectorAll('[data-comment-key]').forEach(box => {
+  const editor = box.querySelector('textarea');
+  const status = box.querySelector('[role="status"]');
+  const [testId, checkpoint = 'summary'] = box.dataset.commentKey.split(':');
+  if (location.protocol === 'http:') {
+    fetch('/cases/' + encodeURIComponent(testId) + '/comments.json', {cache: 'no-store'})
+      .then(response => response.ok ? response.json() : {})
+      .then(saved => { if (!editor.dataset.edited && Object.hasOwn(saved, checkpoint)) editor.value = saved[checkpoint]; })
+      .catch(() => { status.textContent = 'Could not load saved comments'; });
+  }
+  editor.addEventListener('input', () => { editor.dataset.edited = 'true'; status.textContent = 'Unsaved'; });
+  box.querySelector('button').addEventListener('click', async () => {
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open through serve_reports.py to save into the project';
+      return;
+    }
+    try {
+      const response = await fetch('/api/comments', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: testId, key: checkpoint, text: editor.value})});
+      if (!response.ok) throw new Error('Save failed');
+      status.textContent = 'Saved to project folder';
+    } catch (error) { status.textContent = 'Save failed; check that the report server is running'; }
+  });
+});
+</script></body></html>

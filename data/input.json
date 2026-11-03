@@ -9,7 +9,7 @@
         "top": "dff_example"
     },
     "module": "dff_example",
-    "signal_name": "q",
+    "signal_name": "a",
     "bit_range": "None",
     "direction": "forward"
 }
