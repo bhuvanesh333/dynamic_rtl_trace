@@ -1,0 +1,20 @@
+{
+  "exit_code": 0,
+  "matches": [
+    {
+      "instance": "top_module_dff.u_dff",
+      "dependencies": [],
+      "signal": "top_module_dff.u_dff.q",
+      "direction": "output",
+      "type": "logic[3:0]",
+      "module": "dff_example",
+      "declared": "Design/test_designs/sequential/DFF/rtl/dff.sv:7:24"
+    }
+  ],
+  "index": {
+    "instances": 2,
+    "signals": 12,
+    "assignments": 8,
+    "issues": 0
+  }
+}

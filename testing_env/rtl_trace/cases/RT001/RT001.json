@@ -1,0 +1,58 @@
+{
+  "test_id": "RT001",
+  "test_type": "sanity",
+  "title": "rtl_trace: DFF one-hop forward and backward source lines",
+  "description": "Select a signal by file:line:column in the DFF example and check the one-hop dependencies: the related signal's declaration, where it is used, and the assignment or port connection that links them. Control and event dependencies are hidden when the selected line sits inside an assignment.",
+  "arguments": {
+    "slang": false,
+    "rtl_workspace": "Design/test_designs/sequential/DFF/rtl",
+    "output_dir": "Design/test_designs/sequential/DFF/yosys_file",
+    "top": "top_module_dff",
+    "ast_file": "Design/test_designs/sequential/DFF/yosys_file/ast_source.json"
+  },
+  "timeout_seconds": 120,
+  "steps": [
+    {
+      "checkpoint": "CP01_Q_BACKWARD",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 14, "column": 13, "module": "dff_example"},
+      "direction": "backward",
+      "description": "q <= a; select q (14:13). Expect a only: declared 6:24, used 14:18, assignment 14:13.",
+      "expected_file": "expected/RT001_CP01_q_backward.json"
+    },
+    {
+      "checkpoint": "CP02_A_BACKWARD",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 14, "column": 18, "module": "dff_example"},
+      "direction": "backward",
+      "description": "Select a (14:18). Its driver is the parent port connection .a(a): top a declared 21:24, port_input 31:12.",
+      "expected_file": "expected/RT001_CP02_a_backward.json"
+    },
+    {
+      "checkpoint": "CP03_PORT_A_FORWARD",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 31, "column": 12, "module": "top_module_dff"},
+      "direction": "forward",
+      "description": "Select the parent a in .a(a) (31:12). Its load is the child port a: declared 6:24, port_input 31:12.",
+      "expected_file": "expected/RT001_CP03_port_a_forward.json"
+    },
+    {
+      "checkpoint": "CP04_OUT_BACKWARD",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 35, "column": 12, "module": "top_module_dff"},
+      "direction": "backward",
+      "description": "assign out = q; select out (35:12). Expect q: declared 25:17, used 35:18, assignment 35:12.",
+      "expected_file": "expected/RT001_CP04_out_backward.json"
+    },
+    {
+      "checkpoint": "CP05_Q_FORWARD",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 35, "column": 18, "module": "top_module_dff"},
+      "direction": "forward",
+      "description": "Select q in assign out = q (35:18). Expect out: declared 22:24, used 35:12, assignment 35:12.",
+      "expected_file": "expected/RT001_CP05_q_forward.json"
+    },
+    {
+      "checkpoint": "CP06_PORT_Q_BACKWARD",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 32, "column": 12, "module": "top_module_dff"},
+      "direction": "backward",
+      "description": "Select the parent q in .q(q) (32:12). Its driver is the child output q: declared 7:24, port_output 32:12.",
+      "expected_file": "expected/RT001_CP06_port_q_backward.json"
+    }
+  ]
+}

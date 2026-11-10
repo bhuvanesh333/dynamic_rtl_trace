@@ -31,7 +31,7 @@ def open_rtl_workspace(test_id):
         raise ValueError('RTL workspace must be a nonempty path')
     folder = Path(workspace)
     if not folder.is_absolute():
-        folder = BASE.parent / folder
+        folder = BASE.parents[1] / folder
     folder = folder.resolve()
     if not folder.is_dir():
         raise ValueError(f'RTL workspace not found: {folder}')
@@ -111,7 +111,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--port', type=int, default=8766)
     args = parser.parse_args()
     if generate_reports(['--all']):
         parser.error('Report generation failed; fix the case errors above before starting the server')

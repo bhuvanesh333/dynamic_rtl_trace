@@ -1,0 +1,37 @@
+{
+  "test_id": "RT002",
+  "test_type": "corner",
+  "title": "rtl_trace: constant assignment and invalid selections",
+  "description": "Corner cases on the DFF example: a constant assignment has no signal dependency, and a wrong module filter or a position outside the file is reported as an error with exit code 1.",
+  "arguments": {
+    "slang": false,
+    "rtl_workspace": "Design/test_designs/sequential/DFF/rtl",
+    "output_dir": "Design/test_designs/sequential/DFF/yosys_file",
+    "top": "top_module_dff",
+    "ast_file": "Design/test_designs/sequential/DFF/yosys_file/ast_source.json"
+  },
+  "timeout_seconds": 120,
+  "steps": [
+    {
+      "checkpoint": "CP01_CONSTANT_BACKWARD",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 12, "column": 13, "module": "dff_example"},
+      "direction": "backward",
+      "description": "q <= 4'b0000; select q (12:13). The match exists but has no dependencies because the value is a constant.",
+      "expected_file": "expected/RT002_CP01_constant_backward.json"
+    },
+    {
+      "checkpoint": "CP02_WRONG_MODULE",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 14, "column": 13, "module": "top_module_dff"},
+      "direction": "backward",
+      "description": "Line 14 belongs to dff_example, so filtering by top_module_dff finds nothing: error and exit code 1.",
+      "expected_file": "expected/RT002_CP02_wrong_module.json"
+    },
+    {
+      "checkpoint": "CP03_LINE_OUTSIDE_FILE",
+      "select": {"file": "Design/test_designs/sequential/DFF/rtl/dff.sv", "line": 999, "column": 1},
+      "direction": "forward",
+      "description": "A line beyond the end of the file matches no signal: error and exit code 1.",
+      "expected_file": "expected/RT002_CP03_line_outside_file.json"
+    }
+  ]
+}

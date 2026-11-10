@@ -16,7 +16,7 @@ import threading
 import time
 
 BASE = Path(__file__).resolve().parents[1]
-ROOT = BASE.parent
+ROOT = BASE.parents[1]
 CASES = BASE / 'cases'
 RESULTS = BASE / 'results'
 

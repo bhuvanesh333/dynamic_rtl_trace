@@ -4,6 +4,7 @@ from pathlib import Path
 
 import ijson
 
+from rtl_trace.indexing.semantic_index import SemanticIndex
 from rtl_trace.loading.ast_store import AstStore
 
 
@@ -93,7 +94,7 @@ class AstIndex:
         if store is not None:
             store.close()
 
-    def build_semantic_index(self):
+    def build_semantic_index(self)->SemanticIndex:
         """Build or reopen the disk-backed hierarchy and RTL dependency records."""
         from rtl_trace.indexing.semantic_index import SemanticIndex
         return SemanticIndex(self).build()

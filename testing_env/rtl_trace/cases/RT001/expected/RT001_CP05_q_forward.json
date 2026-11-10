@@ -1,0 +1,31 @@
+{
+  "exit_code": 0,
+  "matches": [
+    {
+      "instance": "top_module_dff",
+      "dependencies": [
+        {
+          "signal": "top_module_dff.out",
+          "role": "data",
+          "used": [
+            "Design/test_designs/sequential/DFF/rtl/dff.sv:35:12"
+          ],
+          "declared": "Design/test_designs/sequential/DFF/rtl/dff.sv:22:24",
+          "via_kind": "assignment",
+          "via": "Design/test_designs/sequential/DFF/rtl/dff.sv:35:12"
+        }
+      ],
+      "signal": "top_module_dff.q",
+      "direction": "internal",
+      "type": "logic[3:0]",
+      "module": "top_module_dff",
+      "declared": "Design/test_designs/sequential/DFF/rtl/dff.sv:25:17"
+    }
+  ],
+  "index": {
+    "instances": 2,
+    "signals": 12,
+    "assignments": 8,
+    "issues": 0
+  }
+}

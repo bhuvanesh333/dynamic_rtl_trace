@@ -213,7 +213,7 @@ See the [RTL backend guide](rtl_trace/README.md#folder-structure) for the file t
 
 ```powershell
 python main.py --help
-python testing_env/scripts/run_graph_tests.py --all
+python testing_env/schematic/scripts/run_graph_tests.py --all
 ```
 
 Graph test-case `arguments` remain supported through a dedicated adapter. Harness

@@ -163,7 +163,7 @@ The hierarchy index answers **where the signal belongs**. The loader answers
 
 ### 9. Use tests as worked examples
 
-Read the [graph test harness](../testing_env/README.md) and its case definitions
+Read the [graph test harness](../testing_env/schematic/README.md) and its case definitions
 for scripted CLI sessions and approved graph expectations.
 
 ## Follow one complete trace
@@ -351,7 +351,7 @@ close, or `cache_dir=...` to choose another persistent cache location. The modul
 LRU remains bounded by `cache_size` (module count, not byte size). Hierarchy
 metadata is kept in RAM; a large module or hierarchy can still use significant RAM.
 
-Run `python testing_env/scripts/run_graph_tests.py --all` to compare the scripted
+Run `python testing_env/schematic/scripts/run_graph_tests.py --all` to compare the scripted
 CLI workflows against their approved graph expectations.
 
 ### Changing trace direction interactively

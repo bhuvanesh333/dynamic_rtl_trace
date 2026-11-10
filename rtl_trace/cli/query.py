@@ -2,11 +2,12 @@
 from pathlib import Path
 import os
 
+from rtl_trace.indexing.semantic_index import SemanticIndex
 from rtl_trace.models import SourceLocation
 
 
 class RtlSignalQuery:
-    def __init__(self, index, *, source_base_dir):
+    def __init__(self, index:SemanticIndex, *, source_base_dir):
         self.index = index
         self.source_base_dir = Path(source_base_dir).resolve()
 

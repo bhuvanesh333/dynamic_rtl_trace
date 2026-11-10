@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL trace test plan</title><style>
+body{font:16px/1.6 system-ui,sans-serif;background:#f4f6fa;color:#172338;margin:0;padding:30px}
+main{max-width:1200px;margin:auto;background:white;padding:28px;border-radius:12px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border:1px solid #dce2ec;vertical-align:top;white-space:pre-wrap}
+th{background:#193b65;color:white}tr:nth-child(even){background:#f6f8fc}
+small{color:#536174}</style></head><body><main><h1>RT001</h1><p><strong>Test type:</strong> sanity</p><p>Select a signal by file:line:column in the DFF example and check the one-hop dependencies: the related signal&#x27;s declaration, where it is used, and the assignment or port connection that links them. Control and event dependencies are hidden when the selected line sits inside an assignment.</p><p><strong>RTL workspace:</strong> <a href="#" data-open-rtl="RT001"><code>Design/test_designs/sequential/DFF/rtl</code></a> <small id="rtl-open-status" role="status" aria-live="polite"></small></p><p><strong>Final comparison:</strong> PASS</p><p>Each checkpoint is one <code>main.py</code> run. Its report is parsed and compared with the approved expectation; IDs are not compared.</p><div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Selected source</th><th>Direction</th><th>Description</th><th>Final comparison</th><th>Comments</th></tr></thead><tbody><tr><td>CP01_Q_BACKWARD</td><td>Design/test_designs/sequential/DFF/rtl/dff.sv:14:13 [module dff_example]</td><td>backward</td><td>q &lt;= a; select q (14:13). Expect a only: declared 6:24, used 14:18, assignment 14:13.</td><td>PASS</td><td><div data-comment-key="RT001:CP01_Q_BACKWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>CP02_A_BACKWARD</td><td>Design/test_designs/sequential/DFF/rtl/dff.sv:14:18 [module dff_example]</td><td>backward</td><td>Select a (14:18). Its driver is the parent port connection .a(a): top a declared 21:24, port_input 31:12.</td><td>PASS</td><td><div data-comment-key="RT001:CP02_A_BACKWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>CP03_PORT_A_FORWARD</td><td>Design/test_designs/sequential/DFF/rtl/dff.sv:31:12 [module top_module_dff]</td><td>forward</td><td>Select the parent a in .a(a) (31:12). Its load is the child port a: declared 6:24, port_input 31:12.</td><td>PASS</td><td><div data-comment-key="RT001:CP03_PORT_A_FORWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>CP04_OUT_BACKWARD</td><td>Design/test_designs/sequential/DFF/rtl/dff.sv:35:12 [module top_module_dff]</td><td>backward</td><td>assign out = q; select out (35:12). Expect q: declared 25:17, used 35:18, assignment 35:12.</td><td>PASS</td><td><div data-comment-key="RT001:CP04_OUT_BACKWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>CP05_Q_FORWARD</td><td>Design/test_designs/sequential/DFF/rtl/dff.sv:35:18 [module top_module_dff]</td><td>forward</td><td>Select q in assign out = q (35:18). Expect out: declared 22:24, used 35:12, assignment 35:12.</td><td>PASS</td><td><div data-comment-key="RT001:CP05_Q_FORWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr><tr><td>CP06_PORT_Q_BACKWARD</td><td>Design/test_designs/sequential/DFF/rtl/dff.sv:32:12 [module top_module_dff]</td><td>backward</td><td>Select the parent q in .q(q) (32:12). Its driver is the child output q: declared 7:24, port_output 32:12.</td><td>PASS</td><td><div data-comment-key="RT001:CP06_PORT_Q_BACKWARD"><textarea aria-label="Comments" rows="3" style="min-width:220px;width:100%;box-sizing:border-box"></textarea><br><button type="button">Save</button> <small role="status" aria-live="polite"></small></div></td></tr></tbody></table></div></main><script>
+document.querySelectorAll('[data-open-rtl]').forEach(link => {
+  link.addEventListener('click', async event => {
+    event.preventDefault();
+    const status = document.getElementById('rtl-open-status');
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open this report through serve_reports.py to open the folder.';
+      return;
+    }
+    try {
+      const response = await fetch('/api/open-rtl', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: link.dataset.openRtl})});
+      if (!response.ok) throw new Error(await response.text());
+      status.textContent = 'Folder opened in Explorer.';
+    } catch (error) { status.textContent = 'Could not open folder: ' + error.message; }
+  });
+});
+document.querySelectorAll('[data-comment-key]').forEach(box => {
+  const editor = box.querySelector('textarea');
+  const status = box.querySelector('[role="status"]');
+  const [testId, checkpoint = 'summary'] = box.dataset.commentKey.split(':');
+  if (location.protocol === 'http:') {
+    fetch('/cases/' + encodeURIComponent(testId) + '/comments.json', {cache: 'no-store'})
+      .then(response => response.ok ? response.json() : {})
+      .then(saved => { if (!editor.dataset.edited && Object.hasOwn(saved, checkpoint)) editor.value = saved[checkpoint]; })
+      .catch(() => { status.textContent = 'Could not load saved comments'; });
+  }
+  editor.addEventListener('input', () => { editor.dataset.edited = 'true'; status.textContent = 'Unsaved'; });
+  box.querySelector('button').addEventListener('click', async () => {
+    if (location.protocol !== 'http:') {
+      status.textContent = 'Open through serve_reports.py to save into the project';
+      return;
+    }
+    try {
+      const response = await fetch('/api/comments', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({test_id: testId, key: checkpoint, text: editor.value})});
+      if (!response.ok) throw new Error('Save failed');
+      status.textContent = 'Saved to project folder';
+    } catch (error) { status.textContent = 'Save failed; check that the report server is running'; }
+  });
+});
+</script></body></html>
