@@ -1,0 +1,30 @@
+{
+    "design": {
+        "workspace": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/Opentitan_rtl_and_csv/opentitan_build/src",
+        "output_dir": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/Opentitan_rtl_and_csv/yosys_file",
+        "top": "top_earlgrey"
+    },
+    "tools": {
+        "yosys": "C:/Users/Bhuvanesh/Downloads/oss-cad-suite-windows-x64-20260904/oss-cad-suite-windows-x64-20260904/oss-cad-suite/bin/yosys.exe"
+    },
+    "rtl_trace": {
+        "enabled": true,
+        "rerun": true,
+        "direction": "forward",
+        "select": {
+            "file": "Design/Opentitan_rtl_and_csv/opentitan_build/src/lowrisc_systems_top_earlgrey_0.1/rtl/autogen/top_earlgrey.sv",
+            "line": 162,
+            "column": 39,
+            "module": "top_earlgrey"
+        }
+    },
+    "schematic": {
+        "enabled": true,
+        "rerun": true,
+        "direction": "forward",
+        "select": {
+            "module": "top_earlgrey",
+            "signal": "adc_rsp_i"
+        }
+    }
+}

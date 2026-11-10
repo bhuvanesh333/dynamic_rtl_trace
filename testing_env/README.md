@@ -93,7 +93,7 @@ Each session's initial display traces once to the next visible endpoints, automa
 .\venv\Scripts\python.exe main.py --config testing_env/cases/TC001/TC001.json --view paths
 
 # Manually start the backward check
-.\venv\Scripts\python.exe main.py yosys=false --config testing_env/cases/TC001/TC001.json --direction backward --view paths
+.\venv\Scripts\python.exe main.py --no-rerun-schematic --config testing_env/cases/TC001/TC001.json --direction backward --view paths
 ```
 
 Expected files live in `testing_env/cases/TC001/expected/`. Full graph snapshots intentionally include synthesized cell/temporary-net identities, so a different Yosys/frontend build may require reviewing and refreshing the baselines. Recording alone is not a pass.

@@ -7,7 +7,6 @@
     "yosys": true,
     "rtl_workspace": "Design/test_designs/ALU/rtl",
     "yosys_output": "Design/test_designs/ALU/yosys_file",
-    "top": "alu_top",
     "module": "alu_top",
     "signal_name": "req_a_i",
     "bit_range": "None",
@@ -17,14 +16,21 @@
   "steps": [
     {
       "checkpoint": "CP01_FORWARD",
-      "inputs": ["q"],
+      "inputs": [
+        "q"
+      ],
       "description": "Test 1: one-step forward schematic trace from req_a_i to its next visible loads through synthesized temporary nets/cells.",
       "expected_file": "expected/TC001_CP01_forward.json"
     },
     {
       "checkpoint": "CP02_BACKWARD",
-      "arguments": {"yosys": false, "direction": "backward"},
-      "inputs": ["q"],
+      "arguments": {
+        "yosys": false,
+        "direction": "backward"
+      },
+      "inputs": [
+        "q"
+      ],
       "description": "Test 2: fresh one-step backward schematic trace from req_a_i using the same netlist. Expect only the root node, with no driver edges or paths.",
       "expected_file": "expected/TC001_CP02_backward.json"
     }

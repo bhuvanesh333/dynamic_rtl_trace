@@ -6,8 +6,10 @@ from collections import OrderedDict
 from collections.abc import Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import sleep
 
 import ijson
+from logger import logger
 
 
 class IjsonModuleStore(Mapping):
@@ -79,16 +81,36 @@ class IjsonModuleStore(Mapping):
                     for name, target in self._paths.items()}}
                 (build_path / "index.json").write_text(
                     json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-                try:
-                    build_path.rename(self.cache_path)
-                except OSError:
-                    # Another importer may have published this same source concurrently.
-                    if not (self.cache_path / "index.json").is_file():
-                        raise
-                    self._load_index(signature)
-                else:
-                    self._paths = {name: self.cache_path / target.name
-                                   for name, target in self._paths.items()}
+                for attempt in range(6):
+                    try:
+                        build_path.rename(self.cache_path)
+                    except PermissionError as exc:
+                        # A concurrent importer may have published this cache, or
+                        # Windows may briefly deny the directory rename (for example,
+                        # while antivirus software scans the completed cache files).
+                        if (self.cache_path / "index.json").is_file():
+                            self._load_index(signature)
+                            self.cache_reused = True
+                            break
+                        if attempt == 5:
+                            raise PermissionError(
+                                f"Windows could not publish the schematic cache at "
+                                f"{self.cache_path}. Close other runs using this netlist "
+                                "and check that this folder is writable. The generated "
+                                "netlist is still available."
+                            ) from exc
+                        sleep(0.2 * (2 ** attempt))
+                    except OSError:
+                        # Another importer may have published this same source concurrently.
+                        if not (self.cache_path / "index.json").is_file():
+                            raise
+                        self._load_index(signature)
+                        self.cache_reused = True
+                        break
+                    else:
+                        self._paths = {name: self.cache_path / target.name
+                                       for name, target in self._paths.items()}
+                        break
                 self._directory.cleanup()
                 self._directory = None
         except ijson.JSONError as exc:
@@ -97,7 +119,6 @@ class IjsonModuleStore(Mapping):
         except Exception:
             self.close()
             raise
-
     @classmethod
     def _signature(cls, path):
         stat = path.stat()

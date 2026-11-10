@@ -126,9 +126,9 @@ def run_case(file, record=False):
     if not isinstance(enabled, bool):
         raise ValueError('yosys must be a boolean')
     arguments['view'] = 'graph'
-    command = [sys.executable, '-u', str(ROOT / 'main.py'), f'yosys={str(enabled).lower()}']
+    command = [sys.executable, '-u', str(ROOT / 'main.py'), '--rerun-schematic' if enabled else '--no-rerun-schematic', '--no-ast', '--schematic']
     for key, value in arguments.items():
-        command += ['--' + key.replace('_', '-'), 'None' if value is None else str(value)]
+        command += ['--output-dir' if key == 'yosys_output' else '--' + key.replace('_', '-'), 'None' if value is None else str(value)]
     timeout = float(case.get('timeout_seconds', 30))
     if timeout <= 0:
         raise ValueError('timeout_seconds must be positive')
@@ -210,9 +210,9 @@ def run_case(file, record=False):
                 enabled = arguments.pop('yosys', False)
                 if not isinstance(enabled, bool):
                     raise ValueError('yosys must be a boolean')
-                command = [sys.executable, '-u', str(ROOT / 'main.py'), f'yosys={str(enabled).lower()}']
+                command = [sys.executable, '-u', str(ROOT / 'main.py'), '--rerun-schematic' if enabled else '--no-rerun-schematic', '--no-ast', '--schematic']
                 for key, value in arguments.items():
-                    command += ['--' + key.replace('_', '-'), 'None' if value is None else str(value)]
+                    command += ['--output-dir' if key == 'yosys_output' else '--' + key.replace('_', '-'), 'None' if value is None else str(value)]
                 result['sessions'].append(command)
                 process = launch(command)
                 reader = threading.Thread(target=read, daemon=True)

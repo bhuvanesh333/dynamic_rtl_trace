@@ -53,7 +53,7 @@ package top_racl_pkg;
     logic unused_rsvd_bits;
     unused_rsvd_bits = ^{rsvd};
 
-    return racl_role_t'(rsvd[11:8]);
+    return racl_role_t'(rsvd[0:0]);
   endfunction
 
   // Extract CTN UID bits from the TLUL reserved user bits
@@ -62,7 +62,7 @@ package top_racl_pkg;
     logic unused_rsvd_bits;
     unused_rsvd_bits = ^{rsvd};
 
-    return ctn_uid_t'(rsvd[7:0]);
+    return ctn_uid_t'(rsvd[0:0]);
   endfunction
 
 

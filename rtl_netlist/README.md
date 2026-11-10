@@ -2,11 +2,18 @@
 
 This package and `main.py` provide structural signal tracing from Yosys netlists.
 
+On Windows, `generate_netlist.py` obtains the tool environment by calling the
+installed OSS CAD Suite's `environment.bat` through `tool_environment.py`.
+The captured environment is cached per suite per Python process and shared with
+Slang AST generation. The helper does not alter the parent Python environment.
+Standalone executables without the batch file and non-Windows tools inherit the
+calling environment. Reusing an existing netlist does not activate the suite.
+
 ## CLI display views
 
 Use `--view paths` (the default) for numbered connection paths, or `--view graph`
 to print graph JSON after each navigation step. The same option is available as
-`"view": "graph"` in the JSON config. Navigation commands work in either view;
+`"view": "graph"` inside the `schematic` config section. Navigation commands work in either view;
 in graph view, select a connection using its `paths[].number`.
 
 Graph output includes sorted accumulated `nodes` (including hidden flags),
@@ -282,8 +289,8 @@ both modes, and forward/backward expansion state stays separate.
 
 ## Navigator
 
-Run `python main.py yosys=false` to reuse the configured netlist. With
-`bit_range=None` in `main.py`, navigation starts in signal mode. Commands:
+Run `python main.py --config data/input.json --no-ast --schematic --no-rerun-schematic`
+to reuse the configured netlist. Omit `schematic.select.bits` to start in signal mode. Commands:
 
 | Command | Action |
 | --- | --- |
@@ -358,11 +365,9 @@ root; both keep the active direction. Direction switches do not add a history en
 Example: start at `a` forward, select `1` to reach `y`, enter `backward`, then select
 an input branch. At that input, enter `forward` to trace back toward `y`.
 
-### Selecting the synthesis top
+### Synthesis top selection
 
-Use `--top axi_xbar_top` or `yosys.top` in the regular config to select the
-elaboration top. Test-case configs use `arguments.top`. `--module` continues to
-select the instance/module to trace; it can be a module below the synthesis top.
-When `top` is omitted, automatic top detection remains enabled. The AXI crossbar
-config selects `axi_xbar_top` and requires `axi/src/axi_intf.sv`, restored from the
-official pulp-platform AXI source (see `axi/UPSTREAM_INTERFACE.md` in that design).
+Use `design.top` or CLI `--top MODULE` to select the synthesis root. It is passed
+to `read_slang` and `hierarchy -top MODULE`. If omitted from both config and CLI,
+Yosys uses `hierarchy -auto-top`. `--module` selects a module/instance for navigation
+and does not override elaboration top. Regenerate JSON after changing the top.
