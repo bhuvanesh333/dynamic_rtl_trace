@@ -13,7 +13,7 @@ from rtl_trace.indexing.dependency_index import DependencyIndexer
 class SemanticIndex:
     """Own compact derived records; all original AST bodies remain disk-backed."""
 
-    VERSION = 6
+    VERSION = 7
 
     def __init__(self, ast_index):
         if not hasattr(ast_index, "store"):
@@ -52,7 +52,7 @@ class SemanticIndex:
             "access": "assignment INTEGER, signal INTEGER, role TEXT, PRIMARY KEY(assignment,signal,role)",
             "edges": "source INTEGER, target INTEGER, role TEXT, assignment INTEGER, PRIMARY KEY(source,target,role,assignment)",
             "issues": "id INTEGER PRIMARY KEY, instance TEXT, node INTEGER, message TEXT",
-            "occurrences": "signal INTEGER, node INTEGER, file TEXT, line INTEGER, col INTEGER, end_line INTEGER, end_col INTEGER, PRIMARY KEY(signal,node)",
+            "occurrences": "signal INTEGER, node INTEGER, file TEXT, line INTEGER, col INTEGER, end_line INTEGER, end_col INTEGER, role TEXT, PRIMARY KEY(signal,node)",
         }
         self.db.execute("DELETE FROM rtl_meta")
         for name, schema in schemas.items():
@@ -78,12 +78,32 @@ class SemanticIndex:
         self.db.execute("INSERT INTO rtl_issues(instance,node,message) VALUES (?,?,?)",
                         (instance, getattr(node, "node_id", None), message))
 
-    def record_occurrence(self, signal_id, node):
+    def record_occurrence(self, signal_id, node, role=None):
+        """Store a reference span; role is how it is used (data, control, event, ...)."""
         source = source_location(node)
         if source.file is not None and source.line is not None:
-            self.db.execute("INSERT OR IGNORE INTO rtl_occurrences VALUES (?,?,?,?,?,?,?)",
+            self.db.execute("INSERT OR IGNORE INTO rtl_occurrences VALUES (?,?,?,?,?,?,?,?)",
                             (signal_id, node.node_id, source.file, source.line, source.column,
-                             source.end_line or source.line, source.end_column))
+                             source.end_line or source.line, source.end_column, role))
+
+    def uses(self, signal_id):
+        """Return (file, line, col, role) of every place the signal is read."""
+        return self.db.execute(
+            "SELECT file,line,col,role FROM rtl_occurrences "
+            "WHERE signal=? AND role IS NOT NULL AND role!='write' ORDER BY file,line,col", (signal_id,)).fetchall()
+
+    def occurrence_role(self, signal_id, line, column):
+        """Role of the reference of this signal covering line:column (None for declarations)."""
+        for role, start, col, end, end_col in self.db.execute(
+                "SELECT role,line,col,end_line,end_col FROM rtl_occurrences "
+                "WHERE signal=? AND line<=? AND end_line>=?", (signal_id, line, line)):
+            if line == start and col is not None and column < col:
+                continue
+            if line == end and end_col is not None and column >= end_col:
+                continue
+            if role:
+                return role
+        return None
 
     def source_occurrences(self, line):
         """Yield declaration/reference spans covering a one-based source line."""

@@ -71,8 +71,28 @@ Steps are independent runs and do not share state. A failed step stops the case.
 }
 ```
 
-Expected objects may omit fields; arrays match in length and order. A failed query has an
+Each entry in `dependencies` is an **end signal** with its source info: `declared`
+(where it is declared), `used` (where it appears in the linking statement), and `via`
+(the assignment or port connection). When a signal has several drivers or loads, list one
+entry per end signal; entries may be written in any order but the count must match.
+Expected objects may omit fields, so a hand-written file can check only `signal` and
+`declared`. A failed query has an
 `error` text and `exit_code` 1. Paths are repo-relative with forward slashes.
+
+### Short form: list of next drivers/loads
+
+An expected file may be just a JSON list. It is compared with the end signals of all
+matches (backward = next drivers, forward = next loads), in any order, and a failed query
+fails the step. Example (`RT001`):
+
+```json
+[
+  {"signal": "top_module_dff.u_dff.a",
+   "declared": "Design/test_designs/sequential/DFF/rtl/dff.sv:6:24",
+   "used": ["Design/test_designs/sequential/DFF/rtl/dff.sv:14:18"],
+   "via": "Design/test_designs/sequential/DFF/rtl/dff.sv:14:13"}
+]
+```
 
 ## Commands
 

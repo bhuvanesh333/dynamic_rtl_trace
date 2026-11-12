@@ -110,7 +110,7 @@ class RtlSignalQuery:
         source = self.index.assignment(assignment_id)["source"]
         return source.line is not None and source.line <= line <= (source.end_line or source.line)
 
-    def print_report(self, signal, *, direction="backward", line=None):
+    def print_report(self, signal, *, direction="backward", line=None, column=None):
         """Print declaration identity plus source locations for direct dependencies.
 
         With a selected source line that lies inside an assignment, only the data
@@ -124,10 +124,28 @@ class RtlSignalQuery:
 
         print(f"\n{direction.capitalize()} dependencies:")
         count = 0
+        empty_note = "None found (constants or unsupported constructs)."
         edges = list(self.index.dependencies(signal.id, direction))
         selected = {edge.assignment_id for edge in edges
                     if line is not None and self.at_line(edge.assignment_id, line)}
-        if selected:
+        # Selecting a clock or condition reference keeps only that kind of use.
+        role = (self.index.occurrence_role(signal.id, line, column)
+                if line is not None and column is not None else None)
+        if direction == "forward" and line is not None and column is not None and role is None:
+            # Declaration selected: the next step is where this same signal is used,
+            # not the signals those statements drive.
+            for file, ref_line, ref_col, use_role in self.index.uses(signal.id):
+                count += 1
+                print(f"{count}. {signal.scope}.{signal.name} ({use_role}, source index {signal.id})")
+                print(f"   declared at: {self.location(signal.source)}")
+                print(f"   used at: {self.location(SourceLocation(file, ref_line, ref_col))}")
+            edges = []
+        elif direction == "forward" and role in ("control", "event", "selection"):
+            # A condition or clock reference drives nothing on its own line;
+            # the assignments it guards are separate statements.
+            edges = []
+            empty_note = "None found (this reference only guards or clocks other statements)."
+        elif selected:
             edges = [edge for edge in edges if edge.assignment_id in selected and edge.role == "data"]
         for edge in edges:
             count += 1
@@ -141,7 +159,7 @@ class RtlSignalQuery:
                 print(f"   used at: {self.location(SourceLocation(file, ref_line, ref_col))}")
             print(f"   {assignment['kind']} at: {self.location(span)}")
         if not count:
-            print("None found (constants or unsupported constructs).")
+            print(empty_note)
         issues = self.index.summary()["issues"]
         if issues:
             print(f"Note: {issues} analysis issues; results may be incomplete.")

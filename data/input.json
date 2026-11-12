@@ -13,9 +13,9 @@
         "direction": "forward",
         "select": {
             "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
-            "line": 32,
-            "column": 12,
-            "module": "top_module_dff"
+            "line": 3,
+            "column": 18,
+            "module": "dff_example"
         }
     },
     "schematic": {

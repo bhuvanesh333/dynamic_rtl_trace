@@ -67,6 +67,13 @@ def parse_report(text, exit_code):
     return report
 
 
+def next_signals(report):
+    """All next drivers (backward) or loads (forward) with their source info, across matches."""
+    if report.get('exit_code') or 'error' in report:
+        raise AssertionError(f"query failed: {report.get('error', 'exit code ' + str(report.get('exit_code')))}")
+    return [dep for match in report['matches'] for dep in match['dependencies']]
+
+
 def validate_case(file, case):
     name = case.get('test_id')
     if not isinstance(name, str) or not name or any(c not in NAME_CHARS for c in name):
@@ -122,7 +129,12 @@ def build_command(case, step, regenerate):
 
 
 def compare(actual, expected, path='report'):
-    """Compare specified fields; arrays must match exactly in order and length."""
+    """Compare specified fields; arrays must have the same length, in any order.
+
+    Every expected entry (for example each end signal) must match a different
+    actual entry, so a signal with several drivers or loads lists them all and
+    the order does not matter.
+    """
     if isinstance(expected, dict) and isinstance(actual, dict):
         for key, value in expected.items():
             if key not in actual:
@@ -131,8 +143,20 @@ def compare(actual, expected, path='report'):
     elif isinstance(expected, list) and isinstance(actual, list):
         if len(actual) != len(expected):
             raise AssertionError(f'{path}: expected {len(expected)} entries, got {len(actual)}')
-        for index, (a, e) in enumerate(zip(actual, expected)):
-            compare(a, e, f'{path}[{index}]')
+        unused = list(range(len(actual)))
+        for index, e in enumerate(expected):
+            first_error = None
+            for position in unused:
+                try:
+                    compare(actual[position], e, f'{path}[{index}]')
+                except AssertionError as exc:
+                    first_error = first_error or exc
+                else:
+                    unused.remove(position)
+                    break
+            else:
+                label = e.get('signal', e) if isinstance(e, dict) else e
+                raise AssertionError(f'{path}[{index}]: no actual entry matches {label!r} ({first_error})')
     elif type(actual) is not type(expected) or actual != expected:
         raise AssertionError(f'{path}: expected {expected!r}, got {actual!r}')
 
@@ -183,7 +207,9 @@ def run_case(file, record=False, regenerate=False):
             if not record:
                 expected = json.loads(expected_path(file, step, number).read_text(encoding='utf-8'))
                 expectations.append({'step': number, 'report': expected})
-                compare(report, expected, f'step[{number}].report')
+                # A plain list is the short form: only the next driver/load source info.
+                compare(next_signals(report) if isinstance(expected, list) else report,
+                        expected, f'step[{number}].report')
             checkpoint['status'] = 'RECORDED' if record else 'PASS'
         result['passed'] = True
         result['status'] = 'RECORDED' if record else 'PASS'

@@ -40,3 +40,6 @@ yosys_file/
 *~
 .DS_Store
 Thumbs.db
+
+# Test suites and their generated results
+testing_env/

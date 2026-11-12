@@ -28,7 +28,7 @@ class DependencyIndexer:
                         continue
                     signal = self.index.resolve(instance, current.get("symbol"), current)
                     if signal is not None:
-                        self.index.record_occurrence(signal, current)
+                        self.index.record_occurrence(signal, current, current_role)
                         yield signal, current_role
                     continue
                 if kind == "ConditionalOp":
@@ -46,7 +46,7 @@ class DependencyIndexer:
         if kind in ("NamedValue", "HierarchicalValue"):
             signal = self.index.resolve(instance, node.get("symbol"), node)
             if signal is not None:
-                self.index.record_occurrence(signal, node)
+                self.index.record_occurrence(signal, node, "write")
                 yield signal
         elif kind in ("ElementSelect", "RangeSelect", "MemberAccess", "Conversion"):
             yield from self.targets(node.get("value", node.get("operand")), instance)

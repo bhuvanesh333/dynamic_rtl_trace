@@ -97,7 +97,7 @@ class TraceApplication:
                     module=select.get("module")):
                 count += 1
                 print(f"\nRTL source match {count}: {signal.instance_path}")
-                query.print_report(signal, direction=rtl.direction, line=select["line"])
+                query.print_report(signal, direction=rtl.direction, line=select["line"], column=select["column"])
             if not count:
                 raise ValueError(f"No indexed signal at {select['file']}:{select['line']}:{select['column']}")
 
