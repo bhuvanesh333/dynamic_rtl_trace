@@ -1,30 +1,30 @@
 {
     "design": {
-        "workspace": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/test_designs/sequential/DFF/rtl",
-        "output_dir": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/test_designs/sequential/DFF/yosys_file",
-        "top": "top_module_dff"
+        "workspace": "Design/test_designs/ALU/rtl",
+        "output_dir": "Design/test_designs/ALU/yosys_file",
+        "top": "alu_top"
     },
     "tools": {
-        "yosys": "C:/Users/Bhuvanesh/Downloads/oss-cad-suite-windows-x64-20260904/oss-cad-suite-windows-x64-20260904/oss-cad-suite/bin/yosys.exe"
+        "yosys": "/data/home/bhuvanesh/Bhuvanesh/Formal_Workspace/tools/oss-cad-suite/bin/yosys"
     },
     "rtl_trace": {
+        "enabled": false,
+        "rerun": true,
+        "direction": "forward",
+        "select": {
+            "file": "Design/test_designs/ALU/rtl/alu_top.sv",
+            "line": 26,
+            "column": 23,
+            "module": "alu_top"
+        }
+    },
+    "schematic": {
         "enabled": true,
         "rerun": true,
         "direction": "forward",
         "select": {
-            "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
-            "line": 3,
-            "column": 18,
-            "module": "dff_example"
-        }
-    },
-    "schematic": {
-        "enabled": false,
-        "rerun": false,
-        "direction": "forward",
-        "select": {
-            "module": "top_module_dff",
-            "signal": "q"
+            "module": "alu_top",
+            "signal": "operand_a_q"
         }
     }
 }

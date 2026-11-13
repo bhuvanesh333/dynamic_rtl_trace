@@ -10,7 +10,6 @@ from rtl_sources import RtlSources
 from rtl_trace import AstIndex, RtlSignalQuery, RtlTraceAst
 from rtl_netlist import NetlistJsonParser, TraceSelection
 from rtl_netlist.cli.navigator import navigate
-from rtl_netlist.cli.traversal_metrics import TraversalMetrics
 
 
 def parse_arguments(argv=None):
@@ -36,7 +35,6 @@ def parse_arguments(argv=None):
     parser.add_argument("--source-file", type=Path)
     parser.add_argument("--source-line", type=int)
     parser.add_argument("--source-column", type=int)
-    parser.add_argument("--view", choices=("paths", "graph"), help="Schematic display")
     parser.add_argument("--bit-range", help="Schematic RTL bit range HIGH:LOW or None")
     args = parser.parse_args(argv)
     try:
@@ -112,13 +110,13 @@ class TraceApplication:
         elif not netlist_json.is_file():
             raise FileNotFoundError(f"Netlist file not found: {netlist_json}; use --rerun-schematic")
         module, signal_name = settings.select["module"], settings.select["signal"]
-        bit_range, direction, view = settings.select.get("bits"), settings.direction, settings.view
+        bit_range, direction = settings.select.get("bits"), settings.direction
         with NetlistJsonParser.from_file(
             netlist_json_path=netlist_json, source_base_dir=rtl_folder,
         ) as netlist_json:
             hierarchy = netlist_json.build_module_hierarchy()
             instances = ([module] if module in hierarchy.instances else
-                         hierarchy.instances_by_rtl_name.get(module, []))
+                         hierarchy.instances_by_rtl_module_name.get(module, []))
             matches = []
             for instance_path in instances:
                 instance = hierarchy.instances[instance_path]
@@ -146,11 +144,8 @@ class TraceApplication:
             root_signal = netlist_json.search_signal(selected_instance, signal_name)
             selection = (TraceSelection(root_signal.id) if bit_range is None else
                          TraceSelection.for_range(root_signal, *bit_range))
-            initial_metrics = TraversalMetrics()
-            with initial_metrics:
-                graph = netlist_json.start_trace(selection, direction, observer=initial_metrics)
-
-            navigate(netlist_json, graph, direction, initial_metrics=initial_metrics, view=view)
+            graph = netlist_json.start_trace(selection, direction)
+            navigate(netlist_json, graph, direction)
 
 
 def main(config:AppConfig):

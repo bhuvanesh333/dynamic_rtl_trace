@@ -66,7 +66,7 @@ class HierarchyIndex:
         requested_path = normalize_path(file_path)
         matches = []
         instances_by_type = {}
-        for path in self.model.instances_by_rtl_name.get(module_name, []):
+        for path in self.model.instances_by_rtl_module_name.get(module_name, []):
             instance = self.model.instances[path]
             instances_by_type.setdefault(instance.module_type, []).append(path)
 
@@ -176,7 +176,7 @@ class HierarchyIndex:
                 child_ids=[f"{instance_id}.{child_name}" for child_name, _ in children],
             )
             hierarchy.instances[instance_id] = instance
-            hierarchy.instances_by_rtl_name.setdefault(rtl_name, []).append(instance_id)
+            hierarchy.instances_by_rtl_module_name.setdefault(rtl_name, []).append(instance_id)
             if parent_id is None:
                 hierarchy.top_ids.append(instance_id)
 

@@ -1,11 +1,11 @@
 {
     "design": {
-        "workspace": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/Opentitan_rtl_and_csv/opentitan_build/src",
-        "output_dir": "C:/Bhuvanesh/formal_tool/dynamic_rtl_trace/Design/Opentitan_rtl_and_csv/yosys_file",
+        "workspace": "Design/Opentitan_rtl_and_csv/opentitan_build/src",
+        "output_dir": "Design/Opentitan_rtl_and_csv/yosys_file",
         "top": "top_earlgrey"
     },
     "tools": {
-        "yosys": "C:/Users/Bhuvanesh/Downloads/oss-cad-suite-windows-x64-20260904/oss-cad-suite-windows-x64-20260904/oss-cad-suite/bin/yosys.exe"
+        "yosys": "/data/home/bhuvanesh/Bhuvanesh/Formal_Workspace/tools/oss-cad-suite/bin/yosys"
     },
     "rtl_trace": {
         "enabled": true,

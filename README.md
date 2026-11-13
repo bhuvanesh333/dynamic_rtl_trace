@@ -124,7 +124,7 @@ python main.py --config data/input.json --ast --schematic --rerun-ast --rerun-sc
 
 CLI flags override config. `--module` and `--direction` apply to both workflows
 when both are enabled. `--signal-name` affects only schematic selection.
-Source-location flags affect only RTL tracing. `--view` and `--bit-range` affect only the schematic.
+Source-location flags affect only RTL tracing. `--bit-range` affects only the schematic.
 
 Use `--output-dir PATH` for the shared output override. The old `--yosys-output`
 flag and positional `yosys=true` / `yosys=false` controls have been removed.
@@ -194,8 +194,8 @@ to the executable beside Yosys unless `tools.slang` or `--slang-executable` over
 
 Use a connection number to continue, `bits 3` / `bits 3:0` / `bits all` to select
 bits, `signal` for whole signals, `forward` / `backward` to change direction,
-`b` for back, `r` for root, and `q` to quit. `--view graph` prints graph JSON;
-`--view paths` prints numbered paths.
+`b` for back, `r` for root, and `q` to quit. The CLI prints numbered paths.
+Schematic tests capture both readable paths and trace graphs under `testing_env/schematic`.
 
 ## RTL backend layout
 

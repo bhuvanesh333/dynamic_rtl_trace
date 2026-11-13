@@ -9,25 +9,18 @@ Slang AST generation. The helper does not alter the parent Python environment.
 Standalone executables without the batch file and non-Windows tools inherit the
 calling environment. Reusing an existing netlist does not activate the suite.
 
-## CLI display views
+## CLI path display
 
-Use `--view paths` (the default) for numbered connection paths, or `--view graph`
-to print graph JSON after each navigation step. The same option is available as
-`"view": "graph"` inside the `schematic` config section. Navigation commands work in either view;
-in graph view, select a connection using its `paths[].number`.
+The CLI prints numbered connection paths through `print_paths()` in
+`rtl_netlist.cli.navigator`. Select a connection number to continue from its
+endpoint. Bit-mode paths include the selected lane mappings; whole-signal paths
+do not calculate bit pairs. Edge order follows traversal, including backward
+traces.
 
-Graph output includes sorted accumulated `nodes` (including hidden flags),
-`edges` (cell IDs, cell types, directions, and cached bit mappings), and separate
-current-selection `paths`. Cached topology and bit pairs may include previous
-selections. The `paths` field describes the current trace to the next visible
-endpoints, including intermediate hidden signals. Bit-mode path edges contain
-the current selection's `bit_pairs`; whole-signal paths do not calculate them.
-Edge source and target follow traversal order, including backward traces.
-This view prints the graph discovered so far, rather than the entire netlist.
-
-The display methods are `print_paths()` and `print_graph()` in
-`rtl_netlist.cli.navigator`. `graph_snapshot()` returns the same structured
-dictionary without printing, for node/edge assertions in API-based tests.
+Graph serialization belongs to `testing_env/schematic`, whose test-only launcher
+captures readable paths and current trace graphs in `candidate_expected.json`.
+The application has no graph display mode or `view` setting. Internal graph
+state still supports traversal, history and cached bit refinement.
 
 Explore signal connectivity first, then trace explicit bits at any reached
 signal. Signal exploration never calculates RTL bit pairs.
@@ -158,8 +151,6 @@ The hierarchy index answers **where the signal belongs**. The loader answers
 1. [main.py](../main.py): configuration, parser creation, root selection and startup.
 2. [navigator.py](cli/navigator.py): display paths, select endpoints, change bits,
    and restore history with back/root commands.
-3. [traversal_metrics.py](cli/traversal_metrics.py): measure traversal time and
-   newly created graph objects.
 
 ### 9. Use tests as worked examples
 
@@ -224,7 +215,6 @@ rtl_netlist/
         bfs_graph.py        # Graph and expansion caches
     cli/
         navigator.py        # Interactive commands and history
-        traversal_metrics.py # Operation measurements
 ```
 
 Start with `models.py`, then `netlist_json_parser.py`, then
@@ -307,20 +297,6 @@ Trace settings remain in `main.py`. Import `navigate` from
 `rtl_netlist.cli.navigator` to use `navigate(parser, graph)` with a parser and graph
 created through the API. Bit mappings appear only in bit mode;
 signal mode displays cells and signal endpoints.
-
-Every displayed traversal writes a log-only measurement summary containing the
-direction, mode, signal, elapsed milliseconds, newly created nodes and topology
-edges, new bit-pair count, graph totals, and displayed path count. Newly created
-`BFSNode` and `GraphEdge` objects are listed below that summary. Bit refinement
-can create mappings with zero new nodes/edges because it reuses topology.
-Cached traversal can report zero creations; the graph is not rebuilt.
-
-The first summary includes root graph creation and initial hidden expansion.
-Later summaries measure that navigation step's expansion and path discovery,
-including requested bit refinement. Timings exclude netlist loading, initial
-module selection, console/file reporting, and time waiting for user input.
-Metrics collect only operation-local creation events and are discarded after
-reporting; they do not take full graph copies or retain traversal history.
 
 ## Dependency limits
 

@@ -59,7 +59,6 @@ class SchematicConfig:
     rerun: bool = False
     direction: str = "forward"
     select: dict = field(default_factory=dict)
-    view: str = "paths"
 
 
 @dataclass
@@ -84,7 +83,7 @@ class AppConfig:
             DesignConfig(**section(document, "design", {"workspace", "output_dir", "top"})),
             ToolConfig(**section(document, "tools", {"yosys", "slang"})),
             RtlTraceConfig(**section(document, "rtl_trace", {"enabled", "rerun", "direction", "select", "ast_file"})),
-            SchematicConfig(**section(document, "schematic", {"enabled", "rerun", "direction", "select", "view"})),
+            SchematicConfig(**section(document, "schematic", {"enabled", "rerun", "direction", "select"})),
         )
 
     @classmethod
@@ -98,7 +97,7 @@ class AppConfig:
             RtlTraceConfig(enabled=False),
             SchematicConfig(rerun=arguments.get("yosys", False), direction=arguments.get("direction", "forward"),
                             select={"module": arguments.get("module"), "signal": arguments.get("signal_name"),
-                                    "bits": arguments.get("bit_range")}, view=arguments.get("view", "paths")),
+                                    "bits": arguments.get("bit_range")}),
         )
 
     def apply_cli(self, args):
@@ -108,7 +107,6 @@ class AppConfig:
             "slang_executable": (self.tools, "slang"), "ast": (self.rtl_trace, "enabled"),
             "rerun_ast": (self.rtl_trace, "rerun"), "ast_file": (self.rtl_trace, "ast_file"),
             "schematic": (self.schematic, "enabled"), "rerun_schematic": (self.schematic, "rerun"),
-            "view": (self.schematic, "view"),
         }
         for name, (owner, field_name) in bindings.items():
             value = getattr(args, name)
@@ -184,8 +182,6 @@ class AppConfig:
         for key in ("module", "signal"):
             if not isinstance(select.get(key), str) or not select[key].strip():
                 raise ValueError(f"schematic.select.{key} is required")
-        if self.schematic.view not in ("paths", "graph"):
-            raise ValueError("schematic.view must be paths or graph")
         bits = select.get("bits")
         if bits is None or str(bits).lower() == "none":
             select.pop("bits", None)

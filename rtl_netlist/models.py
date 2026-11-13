@@ -151,4 +151,4 @@ class HierarchyModel:
     top_ids: list[str] = field(default_factory=list)
     instances: dict[str, ModuleInstance] = field(default_factory=dict)
     # RTL module name -> matching instance paths.
-    instances_by_rtl_name: dict[str, list[str]] = field(default_factory=dict)
+    instances_by_rtl_module_name: dict[str, list[str]] = field(default_factory=dict)

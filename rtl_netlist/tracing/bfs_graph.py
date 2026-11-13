@@ -1,20 +1,17 @@
 """Incremental signal topology with separately cached, on-demand bit mappings."""
 from collections import deque
-from contextlib import contextmanager
 from rtl_netlist.models import BFSNode, BitConnection, GraphEdge, NetlistModel, Signal, TraceSelection
 
 
 class BFSGraph:
-    def __init__(self, root_signal: Signal, selection: TraceSelection, direction, *, observer=None):
+    def __init__(self, root_signal: Signal, selection: TraceSelection, direction):
         if selection.signal_id != root_signal.id:
             raise ValueError("Root selection must refer to the root signal")
         self.root_selection = selection
         self.direction = direction
         self.model = NetlistModel()
         self.nodes = {}
-        self._observer = observer
         self.register_signal(root_signal)
-        self._observer = None
         # One owner for each topology edge, indexed for direct merging/lookup.
         self.outgoing_edges = {}
         self.bit_mappings = {}
@@ -26,18 +23,6 @@ class BFSGraph:
         if signal.id not in self.nodes:
             self.model.signals[signal.id] = signal
             self.nodes[signal.id] = BFSNode(signal_id=signal.id)
-            if self._observer is not None:
-                self._observer.node_created(self.nodes[signal.id])
-
-    @contextmanager
-    def observe(self, observer):
-        """Collect only changes made by this operation, without graph snapshots."""
-        previous = self._observer
-        self._observer = observer
-        try:
-            yield
-        finally:
-            self._observer = previous
 
     @property
     def edges(self):
@@ -56,8 +41,6 @@ class BFSGraph:
         if edge is None:
             edge = GraphEdge(source_id, next_signal.id, kind, cell_id, direction)
             outgoing[key] = edge
-            if self._observer is not None:
-                self._observer.edge_created(edge)
         return edge
 
     def connect_signal(self, source_id, next_signal, cell, direction, kind=None):
@@ -75,8 +58,6 @@ class BFSGraph:
         if not added:
             return
         self.bit_mappings[edge] = old | added
-        if self._observer is not None:
-            self._observer.bits_created(added)
         if next_signal.hidden:
             selection = TraceSelection(next_signal.id, mode="bit", bits=frozenset(b for _, b in added))
             self.queue.append((selection, direction))

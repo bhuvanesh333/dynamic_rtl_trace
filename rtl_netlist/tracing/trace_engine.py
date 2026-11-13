@@ -23,13 +23,12 @@ class TraceEngine:
         if selection.mode == "bit" and not selection.bits.issubset(signal.bit_indices):
             raise ValueError(f"Invalid selected bits for '{signal.id}'")
 
-    def start_trace(self, selection: TraceSelection, direction, *, observer=None):
+    def start_trace(self, selection: TraceSelection, direction):
         self.validate_direction(direction)
         root = self.index.signal_by_id(selection.signal_id)
         self.validate_selection(root, selection)
-        graph = BFSGraph(root, selection, direction, observer=observer)
-        with graph.observe(observer):
-            self._drain_queue(graph)
+        graph = BFSGraph(root, selection, direction)
+        self._drain_queue(graph)
         return graph
 
     def explore_signal(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):

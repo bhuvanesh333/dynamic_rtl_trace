@@ -1,3 +1,4 @@
+
 {
   "test_id": "RT001",
   "test_type": "sanity",
@@ -13,19 +14,31 @@
   "timeout_seconds": 120,
   "steps": [
     {
-      "checkpoint":"CP01_clk_DRIVER",
-      "select":{
-        "file":"Design/test_designs/sequential/DFF/rtl/dff.sv",
-        "line":20,
-        "column":18,
-        "module":"top_module_dff"
+      "checkpoint": "CP01_clk_DRIVER",
+      "select": {
+        "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
+        "line": 20,
+        "column": 18,
+        "module": "top_module_dff"
       },
-      "direction":"forward",
-      "description":"Driver of clk in 'input  logic clk, rst_n, en,'",
-      "expected_file":"expected/RT001_CP01_clk_DRIVER.json"
+      "direction": "forward",
+      "description": "Driver of clk in 'input logic clk, rst_n, en,'",
+      "expected_file": "expected/RT001_CP01_clk_DRIVER.json"
     },
     {
       "checkpoint": "CP02_clk_DRIVER",
+      "select": {
+        "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
+        "line": 27,
+        "column": 14,
+        "module": "top_module_dff"
+      },
+      "direction": "forward",
+      "description": "Driver of clk in '.clk(clk),'",
+      "expected_file": "expected/RT001_CP02_clk_DRIVER.json"
+    },
+    {
+      "checkpoint": "CP03_clk_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 3,
@@ -33,11 +46,11 @@
         "module": "dff_example"
       },
       "direction": "forward",
-      "description": "Driver of clk in 'input  logic clk,'",
-      "expected_file": "expected/RT001_CP02_clk_DRIVER.json"
+      "description": "Driver of clk in 'input logic clk,'",
+      "expected_file": "expected/RT001_CP03_clk_DRIVER.json"
     },
     {
-      "checkpoint": "CP03_clk_DRIVER",
+      "checkpoint": "CP04_clk_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 10,
@@ -46,10 +59,10 @@
       },
       "direction": "forward",
       "description": "Driver of clk in 'always_ff @(posedge clk or negedge rst_n) begin'",
-      "expected_file": "expected/RT001_CP03_clk_DRIVER.json"
+      "expected_file": "expected/RT001_CP04_clk_DRIVER.json"
     },
     {
-      "checkpoint": "CP04_rst_n_DRIVER",
+      "checkpoint": "CP05_rst_n_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 20,
@@ -57,11 +70,23 @@
         "module": "top_module_dff"
       },
       "direction": "forward",
-      "description": "Driver of rst_n in 'input  logic clk, rst_n, en,'",
-      "expected_file": "expected/RT001_CP04_rst_n_DRIVER.json"
+      "description": "Driver of rst_n in 'input logic clk, rst_n, en,'",
+      "expected_file": "expected/RT001_CP05_rst_n_DRIVER.json"
     },
     {
-      "checkpoint": "CP05_rst_n_DRIVER",
+      "checkpoint": "CP06_rst_n_DRIVER",
+      "select": {
+        "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
+        "line": 28,
+        "column": 16,
+        "module": "top_module_dff"
+      },
+      "direction": "forward",
+      "description": "Driver of rst_n in '.rst_n(rst_n),'",
+      "expected_file": "expected/RT001_CP06_rst_n_DRIVER.json"
+    },
+    {
+      "checkpoint": "CP07_rst_n_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 4,
@@ -69,11 +94,11 @@
         "module": "dff_example"
       },
       "direction": "forward",
-      "description": "Driver of rst_n in 'input  logic rst_n,'",
-      "expected_file": "expected/RT001_CP05_rst_n_DRIVER.json"
+      "description": "Driver of rst_n in 'input logic rst_n,'",
+      "expected_file": "expected/RT001_CP07_rst_n_DRIVER.json"
     },
     {
-      "checkpoint": "CP06_rst_n_DRIVER",
+      "checkpoint": "CP08_rst_n_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 10,
@@ -82,10 +107,10 @@
       },
       "direction": "forward",
       "description": "Driver of rst_n in 'always_ff @(posedge clk or negedge rst_n) begin'",
-      "expected_file": "expected/RT001_CP06_rst_n_DRIVER.json"
+      "expected_file": "expected/RT001_CP08_rst_n_DRIVER.json"
     },
     {
-      "checkpoint": "CP07_rst_n_DRIVER",
+      "checkpoint": "CP09_rst_n_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 11,
@@ -94,10 +119,10 @@
       },
       "direction": "forward",
       "description": "Driver of rst_n in 'if (!rst_n)'",
-      "expected_file": "expected/RT001_CP07_rst_n_DRIVER.json"
+      "expected_file": "expected/RT001_CP09_rst_n_DRIVER.json"
     },
     {
-      "checkpoint": "CP08_a_DRIVER",
+      "checkpoint": "CP10_a_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 21,
@@ -105,11 +130,11 @@
         "module": "top_module_dff"
       },
       "direction": "forward",
-      "description": "Driver of a in 'input  logic [3:0] a,'",
-      "expected_file": "expected/RT001_CP08_rst_n_DRIVER.json"
+      "description": "Driver of a in 'input logic [3:0] a,'",
+      "expected_file": "expected/RT001_CP10_a_DRIVER.json"
     },
     {
-      "checkpoint": "CP09_a_DRIVER",
+      "checkpoint": "CP11_a_DRIVER",
       "select": {
         "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
         "line": 30,
@@ -118,7 +143,7 @@
       },
       "direction": "forward",
       "description": "Driver of a in '.a(a),'",
-      "expected_file": "expected/RT001_CP09_rst_n_DRIVER.json"
+      "expected_file": "expected/RT001_CP11_a_DRIVER.json"
     }
   ]
 }

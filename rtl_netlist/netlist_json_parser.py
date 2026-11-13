@@ -55,8 +55,8 @@ class NetlistJsonParser:
     def search_signal(self, instance_name, signal_name):
         return self.hierarchy_index.signal(instance_name, signal_name)
 
-    def start_trace(self, selection: TraceSelection, direction, *, observer=None):
-        return self.trace_engine.start_trace(selection, direction, observer=observer)
+    def start_trace(self, selection: TraceSelection, direction):
+        return self.trace_engine.start_trace(selection, direction)
 
     def trace(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):
         """Follow a whole signal or selected bits using the same entry point."""

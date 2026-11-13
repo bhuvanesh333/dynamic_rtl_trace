@@ -105,9 +105,8 @@ Relative source filenames inside the AST resolve from the AST JSON directory.
 {"module": "top_module_dff", "signal": "a", "bits": "3:0"}
 ```
 
-Place it inside `schematic.select`. Omit bits for whole-signal navigation. Optional
-`schematic.view` is `paths` (default) or `graph`. These settings do not change RTL
-source queries.
+Place it inside `schematic.select`. Omit bits for whole-signal navigation. The
+CLI always prints numbered paths. These settings do not change RTL source queries.
 
 ## Run
 
@@ -126,7 +125,7 @@ python main.py --config data/input.json --no-ast --schematic --no-rerun-schemati
 
 `--output-dir` overrides the shared output directory. CLI `--module`,
 `--direction` apply to both workflows. `--signal-name` affects only schematic
-selection. Source location arguments affect only RTL. `--view` and `--bit-range` affect only schematic processing.
+selection. Source location arguments affect only RTL. `--bit-range` affects only schematic processing.
 
 The old flat JSON format and `--yosys-output` flag were removed. Graph-harness
 case files remain accepted via their dedicated `arguments` adapter.
