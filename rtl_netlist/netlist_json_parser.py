@@ -7,9 +7,10 @@ from rtl_netlist.tracing.trace_engine import TraceEngine
 
 
 class NetlistJsonParser:
-    def __init__(self, netlist_data: dict):
+    def __init__(self, netlist_data: dict, *, yosys_executable=None):
         self.hierarchy_index = HierarchyIndex(netlist_data.get('modules', {}))
         self.trace_engine = TraceEngine(self.hierarchy_index)
+        self.yosys_executable = yosys_executable
 
     @property
     def modules(self):
@@ -28,9 +29,11 @@ class NetlistJsonParser:
         self.hierarchy_index.source_base_dir = Path(value).resolve() if value is not None else None
 
     @classmethod
-    def from_file(cls, netlist_json_path: Path | str, cache_size=2, *, source_base_dir=None):
+    def from_file(cls, netlist_json_path: Path | str, cache_size=2, *, source_base_dir=None,
+                  yosys_executable=None):
         from rtl_netlist.loading.ijson_loader import IjsonModuleStore
-        parser = cls({'modules': IjsonModuleStore(netlist_json_path, cache_size=cache_size)})
+        parser = cls({'modules': IjsonModuleStore(netlist_json_path, cache_size=cache_size)},
+                     yosys_executable=yosys_executable)
         parser.source_base_dir = (source_base_dir if source_base_dir is not None
                                   else Path(netlist_json_path).resolve().parent)
         return parser
@@ -60,10 +63,34 @@ class NetlistJsonParser:
 
     def trace(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):
         """Follow a whole signal or selected bits using the same entry point."""
-        return self.trace_engine.trace(graph, selection, direction, step_by_step=step_by_step)
+        engine = graph.trace_engine or self.trace_engine
+        paths = engine.trace(graph, selection, direction, step_by_step=step_by_step)
+        graph.trace_requests[(selection, direction or graph.direction)] = None
+        return paths
 
     def explore_signal(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):
-        return self.trace_engine.explore_signal(graph, selection, direction, step_by_step=step_by_step)
+        if selection.mode != 'signal':
+            raise ValueError('explore_signal requires a signal-mode selection')
+        return self.trace(graph, selection, direction, step_by_step=step_by_step)
 
     def trace_bits(self, graph, selection: TraceSelection, direction=None, *, step_by_step=False):
-        return self.trace_engine.trace_bits(graph, selection, direction, step_by_step=step_by_step)
+        if selection.mode != 'bit':
+            raise ValueError('trace_bits requires explicit selected bits')
+        return self.trace(graph, selection, direction, step_by_step=step_by_step)
+
+    def _gate_view(self, graph):
+        if graph.gate_view is None:
+            from rtl_netlist.tracing.gate_view import GateView
+            graph.gate_view = GateView(self.hierarchy_index, self.yosys_executable)
+        return graph.gate_view
+
+    def traversed_cells(self, graph):
+        return self._gate_view(graph).traversed_cells(graph)
+
+    def expand_cell(self, graph, cell_id):
+        """Replace one traversed structural cell with its synthesized gate network."""
+        return self._gate_view(graph).expand(graph, cell_id)
+
+    def collapse_cell(self, graph, cell_id=None):
+        """Restore a structural cell, or all expanded cells when cell_id is None."""
+        return self._gate_view(graph).collapse(graph, cell_id)

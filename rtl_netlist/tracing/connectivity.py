@@ -144,7 +144,10 @@ class Connectivity:
                     )
                     for pin_name, pin_bits in connections.items()
                 },
-                is_sequential=cell_data["type"] in SEQUENTIAL_CELL_TYPES,
+                is_sequential=(cell_data["type"] in SEQUENTIAL_CELL_TYPES
+                               or cell_data["type"].startswith((
+                                   '$_DFF', '$_SDFF', '$_ADFF', '$_ALDFF',
+                                   '$_DLATCH', '$_SR_', '$_FF_'))),
                 is_submodule=cell_data["type"] in self.index.modules,
             )
 

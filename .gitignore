@@ -18,6 +18,27 @@ logs/
 !/Design/test_designs/
 /Design/test_designs/*
 !/Design/test_designs/ALU/
+!/Design/test_designs/logical/
+!/Design/test_designs/arithmetic/
+!/Design/test_designs/comparison/
+!/Design/test_designs/shift/
+!/Design/test_designs/conditional/
+!/Design/test_designs/case_statement/
+!/Design/test_designs/continuous_assignment/
+!/Design/test_designs/bus_operations/
+!/Design/test_designs/concatenation/
+!/Design/test_designs/signedness/
+!/Design/test_designs/combinational/
+!/Design/test_designs/sequential/
+/Design/test_designs/sequential/*
+!/Design/test_designs/sequential/sequential_counter/
+!/Design/test_designs/hierarchy/
+!/Design/test_designs/parameter_generate/
+!/Design/test_designs/loops/
+!/Design/test_designs/memory/
+!/Design/test_designs/function_task/
+!/Design/test_designs/fsm/
+!/Design/test_designs/multi_module/
 /Design/test_designs/ALU/build/
 /Design/test_designs/ALU/docs/qa/
 yosys_file/
@@ -41,5 +62,13 @@ yosys_file/
 .DS_Store
 Thumbs.db
 
-# Test suites and their generated results
-testing_env/
+# Keep schematic harness source reviewable; generated cases/results stay local.
+testing_env/*
+!testing_env/schematic/
+testing_env/schematic/*
+!testing_env/schematic/.gitignore
+!testing_env/schematic/README.md
+!testing_env/schematic/scripts/
+!testing_env/schematic/.agent/
+testing_env/schematic/.agent/*
+!testing_env/schematic/.agent/schematic_test_orchestrator.md

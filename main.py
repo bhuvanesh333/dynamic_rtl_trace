@@ -113,6 +113,7 @@ class TraceApplication:
         bit_range, direction = settings.select.get("bits"), settings.direction
         with NetlistJsonParser.from_file(
             netlist_json_path=netlist_json, source_base_dir=rtl_folder,
+            yosys_executable=config.tools.yosys,
         ) as netlist_json:
             hierarchy = netlist_json.build_module_hierarchy()
             instances = ([module] if module in hierarchy.instances else

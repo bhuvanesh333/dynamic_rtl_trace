@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from case_catalog import case_files, case_key, select_cases
+from suite_policy import SUITES
 
 BASE = Path(__file__).resolve().parents[1]
 
@@ -22,7 +23,10 @@ def generate(case_file):
     for number, step in enumerate(case['steps'], 1):
         checkpoint = step.get('checkpoint', f'CP{number:02d}')
         status = 'STALE' if stale else checks.get(number, 'NOT RUN')
-        values = [checkpoint, ' -> '.join(step['inputs']), step.get('description', ''), status]
+        values = [checkpoint, ', '.join(step.get('coverage_ids', [])),
+                  ' -> '.join(step['inputs']), step.get('description', ''),
+                  json.dumps({'current': step.get('expected_state', {}),
+                              'cells': step.get('expected_cell_views', {})}), status]
         rendered.append('<tr>' + ''.join('<td>' + escape(str(value)) + '</td>' for value in values) + '</tr>')
     html = '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -36,13 +40,17 @@ th{background:#193b65;color:white}tr:nth-child(even){background:#f6f8fc}
 small{color:#536174}</style></head><body><main>'''
     html += f'<h1>{escape(case_key(case_file).as_posix())}</h1>'
     html += '<p><strong>Test type:</strong> ' + escape(case.get('test_type', 'unspecified')) + '</p>'
+    html += '<p><strong>Suite:</strong> ' + escape(case.get('suite', 'legacy')) + '</p>'
+    html += '<p><strong>Coverage:</strong> ' + escape(', '.join(case.get('coverage_ids', []))) + '</p>'
+    html += '<p><strong>Case state assertions:</strong> ' + escape(json.dumps({
+        'current': case.get('expected_state', {}), 'cells': case.get('expected_cell_views', {})})) + '</p>'
     workspace = case.get('arguments', {}).get('rtl_workspace', '')
     html += '<p><strong>RTL workspace:</strong> <code>' + escape(str(workspace)) + '</code></p>'
     overall = 'STALE' if stale else result.get('status', 'NOT RUN')
     html += '<p><strong>Final comparison:</strong> ' + escape(overall) + '</p><p>Each case uses one CLI session. Each step compares its final graph after all of its inputs.</p>'
     if result.get('error'):
         html += '<p>' + escape(result['error']) + '</p>'
-    html += '<div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Inputs</th><th>Description</th><th>Final comparison</th></tr></thead><tbody>'
+    html += '<div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Coverage</th><th>Inputs</th><th>Description</th><th>State assertions</th><th>Final comparison</th></tr></thead><tbody>'
     html += ''.join(rendered) + '</tbody></table></div></main>' + '</body></html>'
     report_folder = BASE / 'reports' / case_key(case_file)
     report_folder.mkdir(parents=True, exist_ok=True)
@@ -53,13 +61,14 @@ small{color:#536174}</style></head><body><main>'''
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--suite', choices=SUITES)
     parser.add_argument('--test-folder', help='Select an RTL workspace case folder')
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--test-id', help='Generate one test plan')
     group.add_argument('--all', action='store_true', help='Generate all test plans (default)')
     args = parser.parse_args(argv)
     try:
-        files = select_cases(case_files(BASE / 'cases'), args.test_folder, args.test_id)
+        files = select_cases(case_files(BASE / 'cases'), args.test_folder, args.test_id, args.suite, ordered_suites=True)
     except (OSError, ValueError, KeyError) as exc:
         parser.error(str(exc))
     if not files:
@@ -87,6 +96,8 @@ def main(argv=None):
                     status = 'STALE'
             link = report.relative_to(BASE / 'reports').as_posix()
             rows.append('<tr><td><a href="' + escape(link, quote=True) + '">' + escape(case_key(case_file).as_posix()) + '</a></td><td>'
+                        + escape(case.get('suite', 'legacy')) + '</td><td>'
+                        + escape(', '.join(case.get('coverage_ids', []))) + '</td><td>'
                         + escape(case.get('title', '')) + '</td><td>' + escape(case.get('test_type', 'unspecified')) + '</td><td>' + status + '</td></tr>')
         index = '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>All test reports</title>
@@ -94,7 +105,7 @@ def main(argv=None):
 main{max-width:1200px;margin:auto;background:white;padding:28px;border-radius:12px}
 table{width:100%;border-collapse:collapse}th,td{padding:12px;text-align:left;border:1px solid #dce2ec}
 th{background:#193b65;color:white}a{color:#185db0}</style></head><body><main>
-<h1>All test reports</h1><table><thead><tr><th>Test</th><th>Description</th><th>Type</th><th>Status</th></tr></thead><tbody>'''
+<h1>All test reports</h1><table><thead><tr><th>Test</th><th>Suite</th><th>Coverage</th><th>Description</th><th>Type</th><th>Status</th></tr></thead><tbody>'''
         index += ''.join(rows) + '</tbody></table></main>' + '</body></html>'
         output = BASE / 'reports' / 'ALL_TEST_REPORTS.html'
         output.write_text(index, encoding='utf-8')

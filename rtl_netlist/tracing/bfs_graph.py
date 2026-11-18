@@ -18,6 +18,9 @@ class BFSGraph:
         self.signal_expanded = set()
         self.bit_expanded = {}
         self.queue = deque([(selection, direction)])
+        self.trace_requests = {(selection, direction): None}
+        self.trace_engine = None
+        self.gate_view = None
 
     def register_signal(self, signal):
         if signal.id not in self.nodes:

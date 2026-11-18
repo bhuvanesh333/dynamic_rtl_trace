@@ -285,6 +285,10 @@ to reuse the configured netlist. Omit `schematic.select.bits` to start in signal
 | Command | Action |
 | --- | --- |
 | A connection number | Move to the displayed endpoint |
+| `cells` | Redisplay the accumulated traversed structural cell list |
+| `gates N` | Replace listed cell N with its synthesized gate network |
+| `structural N` | Remove cell N's gate network and restore its structural connections |
+| `structural all` | Restore all expanded cells |
 | `bits 3` | Refine bit 3 of the current signal |
 | `bits 3:0` | Refine a range of the current signal |
 | `bits all` | Refine all bits of the current signal |
@@ -297,6 +301,67 @@ Trace settings remain in `main.py`. Import `navigate` from
 `rtl_netlist.cli.navigator` to use `navigate(parser, graph)` with a parser and graph
 created through the API. Bit mappings appear only in bit mode;
 signal mode displays cells and signal endpoints.
+
+### Reversible gate expansion
+
+Every navigation prompt lists discovered structural cells separately from numbered
+connection paths. Use the number in that cell list with `gates N` or
+`structural N`. Numbers refer to the currently displayed list. Expanded cells
+remain in the list with `[gate]`; other cells show `[structural]`. The list includes
+cells discovered during earlier navigation and direction changes in this session.
+
+```text
+Traversed cells (use gates N / structural N):
+  1. alu_unit:cell:$2 ($and) [structural]
+
+gates 1
+# Existing paths now cross generic gates in place of alu_unit:cell:$2.
+bits 0
+backward
+structural 1
+```
+
+Expansion uses configured `tools.yosys` (or `--yosys-executable`), with the same
+extraction/synthesis helpers as `Demo/gate_level_view.py`. Only the selected cell
+and its referenced module definitions are synthesized. Runtime artifacts use a
+temporary directory; no DOT, SVG or statistics file is generated. Synthesis errors
+and timeouts leave the current graph intact. Inout cells and cells that cannot
+be mapped to generic gates remain structural and report the reason. A submodule
+containing the trace root cannot be expanded; start from a signal outside it.
+
+Gate wire numbers are mapped into a separate namespace under the selected
+instance. Explicit interface buffers connect original pin positions to synthesized
+ports, including optimized constants and aliases. Original bus indices stay on
+the surrounding structural signals. Other instances of the same module are
+unaffected, and multiple cells can be expanded independently. Gates are cells on
+signal edges, consistent with the existing graph model. Their internal signals
+can be reached with the existing `step_by_step=True` API/navigation option.
+
+Changing a cell's view rebuilds graph topology and bit caches by replaying recorded
+trace requests against instance-local module overrides. Collapse removes gate
+nodes, cells and edges while restoring structural requests. The original module
+store is unchanged. Successful synthesized templates are cached for this graph's
+lifetime, so expanding the same cell again does not rerun Yosys. If the current
+selection disappears during a view change, navigation returns to the nearest
+surviving history entry, or the root.
+
+The public API exposes the same operations:
+
+```python
+cells = parser.traversed_cells(graph)
+parser.expand_cell(graph, cells[0].id)
+paths = parser.trace(graph, selection)
+parser.collapse_cell(graph, cells[0].id)
+parser.collapse_cell(graph)  # Restore all cells.
+```
+
+Focused integration tests use real Yosys, including exhaustive small Boolean
+checks for bitwise logic, carry outputs, mux controls, constants, tied pins and
+signed unequal-width arithmetic:
+
+```bash
+RTL_TEST_YOSYS=/path/to/yosys venv/bin/python -m unittest discover -s tests -v
+```
 
 ## Dependency limits
 

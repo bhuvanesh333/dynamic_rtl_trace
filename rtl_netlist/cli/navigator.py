@@ -42,6 +42,34 @@ def print_paths(graph, current, paths):
         print('End of this branch')
 
 
+def print_cells(parser, graph):
+    cells = parser.traversed_cells(graph)
+    print_section('Traversed cells')
+    if cells:
+        for number, cell in enumerate(cells, 1):
+            view = 'gate' if cell.id in graph.gate_view.active else 'structural'
+            print(f'  {number}. {cell.id}')
+            print(f'     Type: {cell.cell_type}    View: [{view}]')
+            print()
+    else:
+        print('  No cells traversed yet.')
+    return cells
+
+
+def print_section(title):
+    print(f'\n{title}\n{"-" * len(title)}')
+
+
+def print_commands():
+    print_section('Commands')
+    print('  Connection   N')
+    print('  Cell view    gates N | structural N | structural all | cells')
+    print('  Bits         bits N | bits H:L | bits all | signal')
+    print('  Direction    forward | backward')
+    print('  Navigation   b back | r root | q quit')
+    print()
+
+
 def navigate(parser, graph, direction=None, step_by_step=False):
     direction = direction or graph.direction
     root = graph.root_selection
@@ -50,14 +78,48 @@ def navigate(parser, graph, direction=None, step_by_step=False):
     while True:
         paths = parser.trace(graph, current, direction, step_by_step=step_by_step)
         heading = f'Current: {label(graph, current)} | mode: {current.mode} | {direction}'
-        print(heading)
+        print('\n' + '=' * 72)
+        print_section('Current selection')
+        print(f'  Signal     {label(graph, current)}')
+        print(f'  Mode       {current.mode}')
+        print(f'  Direction  {direction}')
         logger.info(heading)
+        print_section('Connection paths')
         print_paths(graph, current, paths)
+        cells = print_cells(parser, graph)
         endpoints = [endpoint for _, endpoint in paths]
-        choice = input('Choose connection, bits N / H:L / all, signal, forward / backward, b back, r root, q quit: ').strip().lower()
+        print_commands()
+        choice = input('Enter command, or q quit: ').strip().lower()
         if choice == 'q':
             return
-        if choice == 'r':
+        if choice == 'cells':
+            continue
+        elif choice == 'gates' or choice.startswith('gates ') or choice == 'structural' or choice.startswith('structural '):
+            command, _, value = choice.partition(' ')
+            try:
+                if command == 'structural' and value.strip() == 'all':
+                    parser.collapse_cell(graph)
+                    print('Restored all cells to structural view')
+                else:
+                    number = int(value)
+                    if not 1 <= number <= len(cells):
+                        raise ValueError('Choose a number from the traversed cell list')
+                    cell = cells[number - 1]
+                    if command == 'gates':
+                        print(f'Expanding {cell.id} into gates...', flush=True)
+                        parser.expand_cell(graph, cell.id)
+                    else:
+                        parser.collapse_cell(graph, cell.id)
+                    print(f'{cell.id}: {"gate" if command == "gates" else "structural"} view')
+            except (ValueError, OSError, RuntimeError) as exc:
+                print(f'Cannot switch cell view: {exc}')
+                continue
+            # A collapsed gate or expanded submodule can remove the current
+            # endpoint. Return to the nearest surviving navigation selection.
+            history = [item for item in history if item.signal_id in graph.nodes]
+            if current.signal_id not in graph.nodes:
+                current = history.pop() if history else root
+        elif choice == 'r':
             current = root
             history.clear()
         elif choice == 'b':
