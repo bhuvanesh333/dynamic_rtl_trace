@@ -167,16 +167,19 @@ contents. Use separate API tests for internal cache invariants.
 }
 ```
 
-Save cases as `testing_env/schematic/cases/WORKSPACE_GROUP/TEST_ID.json`.
+Save cases as `testing_env/schematic/cases/WORKSPACE_GROUP/ID_PIN_SCENARIO.json`.
+For regular cases, use `fwd` or `bwd` followed by `sig` or `bit`. Append `_gate`
+for gate cases. For transitions and recovery, name the behavior directly, such as
+`view_switch`, `mode_switch`, `invalid_cmd`, or `missing_yosys`.
 Each folder contains cases for exactly one RTL workspace and one Yosys output
 directory. Multiple files in that folder can use different modules, signals,
 bit ranges and directions:
 
 ```text
 cases/TC001/                   # ALU workspace
-    C001.json                 # for example: alu_top.req_a_i, whole signal
-    C002.json                 # for example: alu_top.req_b_i, bits 7:4
-    C003.json                 # for example: alu_top.u_datapath.a_i, bit 0
+    C001_req_a_i_fwd_sig.json
+    C002_req_b_i_fwd_bit_gate.json
+    C003_a_i_mode_switch.json
     expected/
         C001_CP01_forward.json
         C002_CP01_forward.json
@@ -184,7 +187,8 @@ cases/TC001/                   # ALU workspace
 ```
 
 These sibling names illustrate the layout; create scenarios supported by your
-design. A case filename must match its `test_id`; the folder name need not.
+design. The filename prefix must match the JSON `test_id`. Result and report folders
+use the full filename stem. `--test-id` accepts the short ID or full filename stem.
 Case IDs use `C` followed by at least three digits and are unique within their folder. Each folder starts independently at `C001`; use `--test-folder` with `--test-id` to select a case. An ID shared by folders is rejected when the folder is omitted.
 Folder names, such as `TC001`, identify the RTL workspace group. All sibling cases share `arguments.rtl_workspace` and
 `arguments.yosys_output`; a different workspace belongs in another folder.
@@ -231,7 +235,7 @@ checkpoint inputs, descriptions and results without editable fields or Save cont
 To navigate manually using only a case's arguments:
 
 ```powershell
-.\venv\Scripts\python.exe main.py --config testing_env/schematic/cases/TC001/C001.json
+.\venv\Scripts\python.exe main.py --config testing_env/schematic/cases/TC001/C001_clk_fwd_sig.json
 ```
 
 `main.py --config` does not execute saved inputs; use the runner for automated conversations.

@@ -115,17 +115,21 @@ Keep cases flat under cases/<test_folder>/, with expected files in expected/:
 
 ```text
 cases/TC001/
-    C001.json                 # structural_signal_forward, first primary pin
-    C002.json                 # structural_signal_forward, next primary pin
-    C003.json                 # next applicable case; IDs have no suite meaning
+    C001_clk_fwd_sig.json
+    C002_rst_n_fwd_sig.json
+    C003_en_fwd_sig.json
     expected/
         C001_CP01.json
 ```
 
 Use (test_folder, test_id) as identity everywhere. C001 numbering restarts per
-workspace folder; filename and test_id must agree. Sibling cases share the
+workspace folder. Use `ID_PIN_SCENARIO.json` with the starting pin. For regular
+cases, use `fwd` or `bwd`, then `sig` or `bit`, and append `_gate` for gate cases.
+For transitions and recovery, use the behavior, such as `view_switch`,
+`mode_switch`, or `missing_yosys`. Keep the JSON test_id equal to the ID prefix.
+Sibling cases share the
 supplied rtl_workspace and yosys_output. Artifacts remain under
-results/<test_folder>/<test_id>/ and reports/<test_folder>/<test_id>/.
+results/<test_folder>/<case filename stem>/ and reports/<test_folder>/<case filename stem>/.
 Assign new IDs in suite order, then RTL port declaration order. Preserve existing
 IDs when updating; record suite explicitly rather than inferring it from an ID.
 

@@ -1,1 +1,6 @@
+# Requires Python 3.10 or newer.
+# Streaming RTL AST and netlist JSON parsing.
 ijson>=3.3,<4
+
+# Install Yosys and Slang separately (for example, through OSS CAD Suite).
+# All remaining Python imports use the standard library or local modules.

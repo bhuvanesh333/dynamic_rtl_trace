@@ -6,18 +6,24 @@ import re
 from suite_policy import SUITES, validate_metadata
 
 
+def case_id(path):
+    """Read the stable case ID from a short or descriptive filename."""
+    match = re.fullmatch(r'((?:C|TC)\d{3,})(?:_[a-z0-9]+(?:_[a-z0-9]+)*)?', Path(path).stem)
+    return match[1] if match else None
+
+
 def case_files(cases_dir):
     cases_dir = Path(cases_dir)
     project_root = cases_dir.resolve().parents[2]
     files = sorted(path for path in cases_dir.glob('*/*.json')
-                   if re.fullmatch(r'(?:C|TC)\d{3,}', path.stem))
+                   if case_id(path))
     ids, groups, workspaces, outputs, expectations = {}, {}, {}, {}, {}
     for path in files:
         case = json.loads(path.read_text(encoding='utf-8'))
         validate_metadata(case)
         test_id = case.get('test_id')
-        if test_id != path.stem:
-            raise ValueError(f'{path}: case filename must match test_id')
+        if test_id != case_id(path):
+            raise ValueError(f'{path}: case filename ID must match test_id')
         identity = (path.parent.resolve(), test_id)
         if identity in ids:
             raise ValueError(f'Duplicate case {path.parent.name}/{test_id}')
@@ -64,7 +70,7 @@ def case_key(path):
 def select_cases(files, test_folder=None, test_id=None, suite=None, ordered_suites=False):
     files = [path for path in files
              if (test_folder is None or path.parent.name == test_folder)
-             and (test_id is None or path.stem == test_id)]
+             and (test_id is None or test_id in (case_id(path), path.stem))]
     if suite is not None or ordered_suites:
         suites = {path: json.loads(path.read_text(encoding='utf-8')).get('suite') for path in files}
         if suite is not None:

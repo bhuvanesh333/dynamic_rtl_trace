@@ -1,0 +1,5 @@
+{
+    "python.analysis.extraPaths": [
+        "./schematic_trace_engine/src"
+    ]
+}

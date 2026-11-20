@@ -15,7 +15,7 @@ import sys
 import threading
 import time
 
-from case_catalog import case_files, case_key, select_cases
+from case_catalog import case_files, case_id, case_key, select_cases
 from suite_policy import SUITES, validate_metadata, validate_cell_views, validate_suite_prompt, validate_checkpoint
 from capture_cli import SNAPSHOT_MARKER
 from trace_snapshot import SNAPSHOT_FORMAT_VERSION, path_text, require_trace_format, trace_snapshot, validate_navigation
@@ -58,7 +58,7 @@ def update_html_report():
 
 def expected_path(file, step, number):
     path = (Path(file).parent / step.get('expected_file',
-            f'expected/{Path(file).stem}_step{number}.json')).resolve()
+            f'expected/{case_id(file)}_step{number}.json')).resolve()
     if BASE not in path.parents:
         raise ValueError('Expected files must stay inside testing_env')
     return path
@@ -69,7 +69,7 @@ def approve_case(file):
     case = json.loads(file.read_text(encoding='utf-8'))
     validate_metadata(case)
     candidate = json.loads((RESULTS / case_key(file) / 'candidate_expected.json').read_text(encoding='utf-8'))
-    if candidate.get('test_folder') != file.parent.name or candidate.get('test_id') != file.stem:
+    if candidate.get('test_folder') != file.parent.name or candidate.get('test_id') != case_id(file):
         raise ValueError('Candidate belongs to a different folder or case; record again')
     if candidate.get('snapshot_format_version') != SNAPSHOT_FORMAT_VERSION:
         raise ValueError('Candidate format changed; record and review trace-only snapshots before approval')
@@ -120,8 +120,8 @@ def run_case(file, record=False):
     name = case['test_id']
     if not name or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-' for c in name):
         raise ValueError('Invalid test_id')
-    if file.stem != name:
-        raise ValueError('Case filename must match test_id')
+    if case_id(file) != name:
+        raise ValueError('Case filename ID must match test_id')
     steps = case.get('steps')
     if not isinstance(steps, list) or not steps:
         raise ValueError('steps must be a nonempty list')

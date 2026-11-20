@@ -4,7 +4,7 @@ from html import escape
 import json
 from pathlib import Path
 
-from case_catalog import case_files, case_key, select_cases
+from case_catalog import case_files, case_key, find_case, select_cases
 from suite_policy import SUITES
 
 BASE = Path(__file__).resolve().parents[1]
@@ -12,7 +12,9 @@ BASE = Path(__file__).resolve().parents[1]
 def generate(case_file):
     case_file = Path(case_file)
     if case_file.is_dir():
-        case_file = case_file / f'{case_file.name}.json'
+        legacy_file = case_file / f'{case_file.name}.json'
+        case_file = legacy_file if legacy_file.is_file() else find_case(
+            BASE / 'cases', case_file.name, case_file.parent.name)
     case = json.loads(case_file.read_text(encoding='utf-8'))
     result_file = BASE / 'results' / case_key(case_file) / 'result.json'
     result = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}

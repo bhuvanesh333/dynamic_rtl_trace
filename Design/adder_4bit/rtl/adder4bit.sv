@@ -10,15 +10,15 @@
 //     end
 // endmodule
 
-// module alu_unit (
-//     input  logic unsigned  [3:0] a,
-//     input  logic unsigned  [3:0] b,
-//     output logic unsigned  [3:0] z,
-//     output logic unsigned  [3:0] y
-// );
-//     assign z = a & b;
+module alu_unit (
+    input  logic unsigned  [3:0] a,
+    input  logic unsigned  [3:0] b,
+    output logic unsigned  [3:0] z,
+    output logic unsigned  [3:0] y
+);
+    assign z = a * b;
 
-// endmodule
+endmodule
 
 // module alu_unit (
 //     input  logic unsigned  [3:0] a,
@@ -47,16 +47,16 @@
 //     assign z1 = a1 & b1;
 // endmodule:abc
 
-module alu_unit (
-    input  logic a, b, c, d,
-    output wire [3:0] z1
-);
-    assign z1[0] = 1'b0;
-    assign z1[1] = 1'b0;
+// module alu_unit (
+//     input  logic a, b, c, d,
+//     output wire [3:0] z1
+// );
+//     assign z1[0] = 1'b0;
+//     assign z1[1] = 1'b0;
 
-    assign z1[2] = a & b;
-    assign z1[3] = c | d;
-endmodule
+//     assign z1[2] = a & b;
+//     assign z1[3] = c | d;
+// endmodule
 
 // module alu_unit (
 //     input  logic [3:0] a,
