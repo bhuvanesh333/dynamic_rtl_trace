@@ -18,6 +18,9 @@ def generate(case_file):
     case = json.loads(case_file.read_text(encoding='utf-8'))
     result_file = BASE / 'results' / case_key(case_file) / 'result.json'
     result = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
+    actual_file = result_file.with_name('actual.json')
+    actual = json.loads(actual_file.read_text(encoding='utf-8')) if actual_file.exists() else []
+    snapshots = {item['step']: item for item in actual}
     stale = bool(result_file.exists() and case_file.stat().st_mtime_ns > result_file.stat().st_mtime_ns)
     status = 'STALE' if stale else result.get('status', 'NOT RUN')
     checks = {item['step']: item['status'] for item in result.get('checkpoints', [])}
@@ -29,7 +32,17 @@ def generate(case_file):
                   ' -> '.join(step['inputs']), step.get('description', ''),
                   json.dumps({'current': step.get('expected_state', {}),
                               'cells': step.get('expected_cell_views', {})}), status]
-        rendered.append('<tr>' + ''.join('<td>' + escape(str(value)) + '</td>' for value in values) + '</tr>')
+        snapshot = snapshots.get(number)
+        if snapshot is None or 'paths' not in snapshot:
+            paths_html = '<p>No captured paths available.</p>'
+        else:
+            current = snapshot.get('graph', {}).get('current', {})
+            paths_html = '<p>' + escape(json.dumps(current)) + '</p>' if current else ''
+            paths = snapshot['paths']
+            paths_html += ('<pre>' + escape('\n'.join(paths)) + '</pre>'
+                           if paths else '<p>No reachable paths at this checkpoint.</p>')
+        rendered.append('<tr>' + ''.join('<td>' + escape(str(value)) + '</td>' for value in values)
+                        + '<td>' + paths_html + '</td></tr>')
     html = '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -52,7 +65,10 @@ small{color:#536174}</style></head><body><main>'''
     html += '<p><strong>Final comparison:</strong> ' + escape(overall) + '</p><p>Each case uses one CLI session. Each step compares its final graph after all of its inputs.</p>'
     if result.get('error'):
         html += '<p>' + escape(result['error']) + '</p>'
-    html += '<div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Coverage</th><th>Inputs</th><th>Description</th><th>State assertions</th><th>Final comparison</th></tr></thead><tbody>'
+    html += '<p>Complete readable paths below come from the latest captured actual.json, '
+    html += 'with the current signal, mode, bits and direction. Each checkpoint shows its own trace; '
+    html += 'navigation between checkpoints is not joined into one path.</p>'
+    html += '<div class="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Coverage</th><th>Inputs</th><th>Description</th><th>State assertions</th><th>Final comparison</th><th>Complete readable paths (latest capture)</th></tr></thead><tbody>'
     html += ''.join(rendered) + '</tbody></table></div></main>' + '</body></html>'
     report_folder = BASE / 'reports' / case_key(case_file)
     report_folder.mkdir(parents=True, exist_ok=True)

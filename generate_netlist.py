@@ -45,7 +45,7 @@ class NetlistGenerator:
             f'hierarchy -top {self.top}' if self.top else 'hierarchy -auto-top',
             "proc -noopt",
             "memory_collect",
-            "opt_clean",  # Remove unused cells and wires
+            # "opt_clean",  # Remove unused cells and wires
             f'tee -o "{(self.output_dir / "gate_stats.txt").as_posix()}" stat',
             f'write_json "{self.netlist_path.as_posix()}"'
         ]
