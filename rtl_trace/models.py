@@ -40,6 +40,15 @@ class DependencyInfo:
     assignment_id: int
 
 
+@dataclass(frozen=True)
+class SourceSelection:
+    """One elaborated symbol at a cursor, with statically known RTL indices."""
+    signal: SignalInfo
+    node_id: int
+    bits: frozenset[int] | None = None
+    note: str | None = None
+
+
 def source_location(node):
     """Preserve export paths; resolving them requires the compilation directory."""
     return SourceLocation(

@@ -1,9 +1,48 @@
 # Dynamic RTL trace
 
-Two independent workflows share the design inputs:
+Two workflows share the design inputs and can run independently or use RTL/schematic cross-probing:
 
 - **RTL tracing:** Slang AST export, disk-backed indexing, and source/dependency reports.
 - **Schematic:** Yosys netlist generation and interactive signal navigation.
+
+## RTL ↔ schematic navigation
+
+Start the schematic at the exact signal selected by RTL file, line and column:
+
+```bash
+./venv/bin/python main.py --config data/input.json --no-ast --schematic-from-rtl \
+  --rerun-ast --rerun-schematic \
+  --source-file Design/test_designs/sequential/DFF/rtl/dff.sv \
+  --source-line 13 --source-column 18 --module dff_example \
+  --source-instance top_module_dff.u_dff --direction forward
+```
+
+This selects `a` in `q <= a;` and starts at `top_module_dff.u_dff.a`. Use
+connection numbers to continue tracing, and `backward`, `forward`, `bits 2`, or
+`signal` to change tracing settings. After generating the files once, replace
+the two `--rerun-*` switches with `--no-rerun-ast --no-rerun-schematic` to reuse them.
+Use the equivalent Python executable from your virtual environment on Windows.
+
+Inside the schematic CLI:
+
+```text
+rtl                         Show the current signal's RTL declaration/assignments
+rtl cell 1                  Show the numbered structural cell's source operation
+rtl cell INSTANCE:cell:NAME  Inspect a displayed cell, including a generated gate
+trace-rtl "path/file.sv" 13 18 top_module_dff.u_dff
+```
+
+`trace-rtl` starts a new structural trace from another RTL location, keeping the
+current direction and resetting navigation history. `rtl` displays source
+locations and local source text without changing the trace. Constant bit/range
+selections are retained; repeated instances and multiple aliases require a choice
+or an explicit `--source-instance` / `--source-scope` filter. Dynamic selects and
+synthesized entities are reported with their mapping limits.
+
+`--no-ast` skips the independent RTL dependency report. An explicit source jump
+still needs an AST for symbol identity. Normal name-based schematic startup is
+unchanged and does not require an AST. See [cross-probing usage and API](cross_probe/README.md)
+for configuration, source-map rules and limitations.
 
 ## Start
 
@@ -88,7 +127,9 @@ replaced by this format. Workflow settings and selectors no longer leak into eac
 other. The same module can be selected differently in each workflow.
 
 `enabled` runs that workflow. `rerun` regenerates its JSON; false reuses an existing
-file. A disabled workflow never regenerates, even if its rerun setting is true.
+file. A disabled workflow does not regenerate for ordinary independent operation.
+Explicit cross-probing can load/generate the AST using `rtl_trace` settings even
+when its separate report is disabled.
 Missing JSON produces an error instead of silently regenerating.
 
 ## Top selection
@@ -124,7 +165,8 @@ python main.py --config data/input.json --ast --schematic --rerun-ast --rerun-sc
 
 CLI flags override config. `--module` and `--direction` apply to both workflows
 when both are enabled. `--signal-name` affects only schematic selection.
-Source-location flags affect only RTL tracing. `--bit-range` affects only the schematic.
+Source-location flags also select the schematic root with `--schematic-from-rtl`.
+`--bit-range` affects the schematic and overrides a cursor-inferred bit selection.
 
 Use `--output-dir PATH` for the shared output override. The old `--yosys-output`
 flag and positional `yosys=true` / `yosys=false` controls have been removed.

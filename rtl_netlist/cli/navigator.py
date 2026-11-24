@@ -67,10 +67,12 @@ def print_commands():
     print('  Bits         bits N | bits H:L | bits all | signal')
     print('  Direction    forward | backward')
     print('  Navigation   b back | r root | q quit')
+    print('  RTL source   rtl | rtl cell N | rtl cell INSTANCE:cell:NAME')
+    print('  From RTL     trace-rtl FILE LINE COLUMN [INSTANCE]')
     print()
 
 
-def navigate(parser, graph, direction=None, step_by_step=False):
+def navigate(parser, graph, direction=None, step_by_step=False, *, source_resolver=None):
     direction = direction or graph.direction
     root = graph.root_selection
     current = root
@@ -89,9 +91,23 @@ def navigate(parser, graph, direction=None, step_by_step=False):
         cells = print_cells(parser, graph)
         endpoints = [endpoint for _, endpoint in paths]
         print_commands()
-        choice = input('Enter command, or q quit: ').strip().lower()
+        raw_choice = input('Enter command, or q quit: ').strip()
+        choice = raw_choice.lower()
         if choice == 'q':
             return
+        if choice and choice.split(maxsplit=1)[0] in ('rtl', 'trace-rtl'):
+            from cross_probe.cli import rtl_command
+            try:
+                selected = rtl_command(raw_choice, source_resolver, parser, graph, current, cells)
+                if selected is not None:
+                    new_graph = parser.start_trace(selected, direction)
+                    graph = new_graph
+                    root = current = selected
+                    history.clear()
+                    print('Started a new structural trace from the RTL selection')
+            except (ValueError, OSError, RuntimeError) as exc:
+                print(f'Cannot navigate RTL source: {exc}')
+            continue
         if choice == 'cells':
             continue
         elif choice == 'gates' or choice.startswith('gates ') or choice == 'structural' or choice.startswith('structural '):

@@ -17,6 +17,12 @@ endpoint. Bit-mode paths include the selected lane mappings; whole-signal paths
 do not calculate bit pairs. Edge order follows traversal, including backward
 traces.
 
+The application also provides `rtl` for the current signal's source and
+`rtl cell N` for a traversed cell's source operation. `trace-rtl FILE LINE COLUMN
+[INSTANCE]` starts a fresh trace from an RTL cursor location. Source inspection
+leaves the active trace unchanged; successful source jumps reset the root and
+history. See [cross-probing](../cross_probe/README.md) for configuration and limits.
+
 Graph serialization belongs to `testing_env/schematic`, whose test-only launcher
 captures readable paths and current trace graphs in `candidate_expected.json`.
 The application has no graph display mode or `view` setting. Internal graph

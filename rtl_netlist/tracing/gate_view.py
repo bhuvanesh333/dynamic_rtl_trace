@@ -128,6 +128,7 @@ class GateView:
             prefix = '_' + prefix
         for name, data in gates.get('cells', {}).items():
             gate = deepcopy(data)
+            gate.setdefault('attributes', {})['cross_probe_origin'] = cell.id
             gate['connections'] = {pin: [wire(bit) for bit in bits]
                                    for pin, bits in gate['connections'].items()}
             module['cells'][prefix + name] = gate
@@ -148,7 +149,8 @@ class GateView:
                     continue
                 bridges.add((source, target))
                 module['cells'][f'{prefix}port/{pin}/{position}'] = {
-                    'type': '$_BUF_', 'parameters': {}, 'attributes': {},
+                    'type': '$_BUF_', 'parameters': {},
+                    'attributes': {'cross_probe_origin': cell.id},
                     'port_directions': {'A': 'input', 'Y': 'output'},
                     'connections': {'A': [source], 'Y': [target]},
                 }
@@ -156,7 +158,8 @@ class GateView:
         signals = []
         for bit in mapping.values():
             name = f'{prefix}wire/{bit}'
-            netnames[name] = {'hide_name': 1, 'bits': [bit], 'attributes': {}}
+            netnames[name] = {'hide_name': 1, 'bits': [bit],
+                             'attributes': {'cross_probe_origin': cell.id}}
             signals.append(f'{path}.{name}')
         return signals
 

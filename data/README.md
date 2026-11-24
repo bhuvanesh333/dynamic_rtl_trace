@@ -82,7 +82,10 @@ Every enabled RTL workflow requires `file`, `line`, and `column`:
 ```
 
 Place this inside `rtl_trace.select`. All three location fields are compulsory;
-line and column must be positive one-based integers. `module` is an optional filter. Instance and scope are detected automatically. The selected direction stays in `rtl_trace.direction`.
+line and column must be positive one-based integers. `module` is an optional filter.
+Optional `instance` and `scope` filters select a specific elaborated instance or
+generated declaration scope; CLI equivalents are `--source-instance` and
+`--source-scope`. The selected direction stays in `rtl_trace.direction`.
 The AST must match the source revision. Declarations and indexed signal references
 can be selected. Module plus location is sufficient: if a module has repeated
 instances, the CLI prints a separate report for every matching instance. You do
@@ -94,7 +97,8 @@ location (line 162, column 39), but RTL tracing remains disabled there.
 
 Signal-name-only, source-index-only, and empty RTL selectors are no longer accepted
 when enabled. Schematic selection continues to use module and signal names.
-When RTL tracing is disabled, its source selector is not required.
+When RTL tracing is disabled, its source selector is not required unless
+`schematic.from_rtl` is enabled.
 
 Optional `rtl_trace.ast_file` selects an existing AST and requires rerun false.
 Relative source filenames inside the AST resolve from the AST JSON directory.
@@ -107,6 +111,39 @@ Relative source filenames inside the AST resolve from the AST JSON directory.
 
 Place it inside `schematic.select`. Omit bits for whole-signal navigation. The
 CLI always prints numbered paths. These settings do not change RTL source queries.
+
+Set `schematic.from_rtl: true` (CLI `--schematic-from-rtl`) to resolve the RTL
+source selector into the starting schematic signal. In this mode `select.module`
+and `select.signal` are not required and are ignored if retained from a manual
+configuration. `select.bits`, when supplied, overrides inferred source bits.
+Both JSON exports must come from the same design revision, top and parameters.
+
+```json
+{
+    "rtl_trace": {
+        "enabled": false,
+        "rerun": false,
+        "select": {
+            "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
+            "line": 13,
+            "column": 18,
+            "instance": "top_module_dff.u_dff"
+        }
+    },
+    "schematic": {
+        "enabled": true,
+        "from_rtl": true,
+        "rerun": false,
+        "direction": "forward",
+        "select": {}
+    }
+}
+```
+
+This fragment supplements the existing `design` and `tools` sections. Source
+navigation loads an existing AST or regenerates it when `rtl_trace.rerun` is true;
+disabling the independent RTL report does not disable explicitly requested
+cross-probing. `--no-schematic-from-rtl` restores manual name-based startup.
 
 ## Run
 
@@ -125,7 +162,8 @@ python main.py --config data/input.json --no-ast --schematic --no-rerun-schemati
 
 `--output-dir` overrides the shared output directory. CLI `--module`,
 `--direction` apply to both workflows. `--signal-name` affects only schematic
-selection. Source location arguments affect only RTL. `--bit-range` affects only schematic processing.
+selection. Source location arguments also affect schematic startup when
+`--schematic-from-rtl` is enabled. `--bit-range` affects only schematic processing.
 
 The old flat JSON format and `--yosys-output` flag were removed. Graph-harness
 case files remain accepted via their dedicated `arguments` adapter.

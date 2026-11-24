@@ -60,6 +60,11 @@ class RtlSignalQuery:
                 yield signal
                 previous_signal = signal_id
 
+    def source_selections(self, filename, line, **filters):
+        """Keep instance identity and fixed bit/range selections for cross-probing."""
+        from rtl_trace.cli.source_selection import source_selections
+        return source_selections(self, filename, line, **filters)
+
     def select_source(self, filename, line, **filters):
         """Strict single-result API; CLI reports all source_matches instead."""
         matches = self.source_matches(filename, line, **filters)

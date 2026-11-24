@@ -11,6 +11,7 @@ class NetlistJsonParser:
         self.hierarchy_index = HierarchyIndex(netlist_data.get('modules', {}))
         self.trace_engine = TraceEngine(self.hierarchy_index)
         self.yosys_executable = yosys_executable
+        self.netlist_path = None
 
     @property
     def modules(self):
@@ -36,6 +37,7 @@ class NetlistJsonParser:
                      yosys_executable=yosys_executable)
         parser.source_base_dir = (source_base_dir if source_base_dir is not None
                                   else Path(netlist_json_path).resolve().parent)
+        parser.netlist_path = Path(netlist_json_path).resolve()
         return parser
 
     def close(self):
