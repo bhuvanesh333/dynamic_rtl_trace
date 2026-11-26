@@ -15,6 +15,135 @@ failure stops generation; reusing an existing AST does not activate the suite.
 The current command produces a one-hop report. Interactive multistep RTL
 navigation and exact bit-level dependency analysis are not implemented.
 
+## Start here: follow one signal through the code
+
+Read these methods in order. You do not need to understand SQL before reading
+hierarchy or dependency analysis.
+
+| Question | File and method |
+| --- | --- |
+| What runs first? | `loading/ast_index.py`: `from_file()`, then `build_semantic_index()` |
+| What are the analysis stages? | `indexing/semantic_index.py`: `build()` |
+| Where does each instance/signal belong? | `indexing/hierarchy_index.py`: `build()`, `enter_instance()` |
+| How do ports and declarations become one signal? | `indexing/signal_index.py`: `add_signal()`, `resolve_ports()` |
+| What does an assignment read/write? | `indexing/dependency_index.py`: `walk()`, `collect_assignment()`, `assignment_reads()` |
+| How are parent and child ports connected? | `indexing/dependency_index.py`: `connect_input_port()`, `connect_output_port()` |
+| Where is SQL executed? | `storage/repository.py`: `RtlRepository` |
+| What are the table columns? | `storage/schema.py`: `TABLE_SCHEMAS` |
+| How is raw JSON stored? | `loading/ast_store.py`: `import_json()` |
+| How is a selected source location reported? | `cli/query.py`: `source_matches()`, `print_report()` |
+
+### The build sequence
+
+```text
+AstIndex.from_file(path)
+    -> AstStore: stream JSON into raw nodes; expose lazy object/array views
+
+ast.build_semantic_index()
+    -> SemanticIndex.build()
+        -> create_tables(): reset semantic records if a rebuild is needed
+        -> HierarchyIndexer.build(): register instances, signals, ports, blocks
+        -> SignalIndexer.resolve_ports(): link port and declaration addresses
+        -> DependencyIndexer.build()
+            -> collect_block_assignments(): analyze RTL statements
+            -> port_connections(): connect parent and child signals
+        -> mark the build complete and commit
+```
+
+A matching completed cache skips rebuilding. A failure rolls the semantic build
+back. Semantic schema version 8 removes three unused columns:
+`rtl_instances.body`, `rtl_instances.scope`, and `rtl_blocks.scope`. Opening a
+version 7 cache automatically rebuilds semantic tables from the existing raw
+`nodes` table; it does not require re-exporting or re-importing the AST.
+
+All eleven semantic tables have active uses. In particular, `rtl_bodies` resolves
+shared body references and `rtl_blocks` passes a disk-backed work list from
+hierarchy indexing to dependency extraction. Signal scope remains in
+`rtl_signals.scope`, where scoped signal lookup and reports use it.
+
+### DFF walkthrough: from JSON to a dependency
+
+The portable regression fixture is `tests/fixtures/rtl_trace/dff_ast.json`. It
+contains `top_module_dff.u_dff`, an instance of module `dff_example`, with:
+
+```systemverilog
+always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n)
+        q <= 4'b0000;
+    else if (en)
+        q <= a;
+end
+```
+
+1. `HierarchyIndexer.enter_instance()` combines the parent scope
+   `top_module_dff` and child name `u_dff` into `top_module_dff.u_dff`.
+2. The hierarchy walker sees `Variable q`. `SignalIndexer.add_signal()` saves
+   its declaration in `rtl_signals` and its address in `rtl_aliases`.
+3. `resolve_ports()` follows `Port q.internalSymbol` to that variable. The port
+   address becomes another alias for the same signal, and its direction becomes
+   `output`. It does not create a second semantic signal for the port.
+4. The hierarchy walker also records the `ProceduralBlock` in `rtl_blocks`.
+5. `DependencyIndexer.walk()` enters the `Timed` node and remembers its timing
+   expression as an `event` guard. Entering each `Conditional` adds a `control`
+   guard. These guards belong only to that subtree.
+6. At `q <= a`, `collect_assignment()` finds write `q`; `assignment_reads()` finds
+   data `a`, controls `rst_n` and `en`, and events `clk` and `rst_n`.
+7. `add_assignment()` saves accesses, then the repository creates an edge from
+   each read to each write. Backward lookup of `q` can now use those edges.
+
+```text
+a      --data----> q
+rst_n  --control-> q
+en     --control-> q
+clk    --event---> q
+rst_n  --event---> q
+```
+
+The reset assignment is separate. Its constant RHS has no signal data read, but
+its write, control, and event accesses are still recorded. Port connections add
+parent-to-child input edges and the child `q` to parent `out` edge.
+
+For this fixture the completed index has 2 instances, 10 signals, 10 ports,
+7 assignments, 13 edges, and 0 issues. Four input and one output connection
+account for five of those assignment records.
+
+### What a traversal frame means
+
+`ScopeFrame` replaces a positional tuple with named fields:
+
+```python
+ScopeFrame(
+    remaining_nodes=iter(top_instances.values()),
+    instance_path=None,
+    scope_path="",
+)
+```
+
+It means: visit the remaining top-level nodes; no owning instance has been
+entered yet; the starting scope is empty. Entering an instance pushes another
+frame for its body. Finishing that body pops the frame and resumes its parent.
+An explicit stack avoids Python's recursion limit and keeps lazy AST subtrees
+on disk.
+
+`JsonContainerFrame` similarly names the raw JSON parser's open container,
+pending property name, and next array index. `StatementFrame` carries surrounding
+conditions/events. `ReferenceFrame` carries a reference role. `GuardExpression`
+names each remembered condition or timing expression. None of these frames
+copies a complete AST body.
+
+### Run the regression checks
+
+From the repository root, using a Python environment with `requirements.txt`:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+The tests use the checked-in DFF export and small Slang-shaped AST builders;
+they do not need Slang or Yosys installed. They cover ownership, shared bodies,
+generated paths, instance arrays, dependency roles, source spans, reports,
+unsupported constructs, cache reuse, and failed-build rollback.
+
 ## Quick start
 
 Run these commands from the repository root, with the Python environment active:
@@ -340,11 +469,14 @@ rtl_trace/
         ast_store.py            # Streaming SQLite storage and lazy views
         ast_index.py            # Root validation and store lifecycle
     indexing/
-        semantic_index.py       # Schema, build coordination and queries
+        semantic_index.py       # Build coordination and public query API
         hierarchy_index.py      # Elaborated hierarchy and generated scopes
-        signal_index.py         # Declarations, ports and aliases
+        signal_index.py         # Declarations, ports and symbol resolution
         dependency_index.py     # Assignment reads/writes and dependencies
         helpers.py              # Shared traversal and path helpers
+    storage/
+        schema.py              # Semantic table definitions and indexes
+        repository.py          # Named SQL operations and query decoding
     cli/
         query.py                # Source selection and reporting
 ```
@@ -360,7 +492,9 @@ Old flat internal import paths have been removed rather than kept as wrappers.
 | `generation/rtl_trace_ast.py` | `RtlTraceAst`: executable resolution and validated AST export |
 | `loading/ast_store.py` | `AstStore`, `AstObject`, `AstArray`: streaming import and lazy reads |
 | `loading/ast_index.py` | `AstIndex`: root validation, top-instance collection and store lifecycle |
-| `indexing/semantic_index.py` | `SemanticIndex`: schema, queries, transactional build and reuse |
+| `indexing/semantic_index.py` | `SemanticIndex`: build coordination, cache reuse and public API |
+| `storage/schema.py` | `TABLE_SCHEMAS`: semantic table definitions and indexes |
+| `storage/repository.py` | `RtlRepository`: SQL writes, lookups and record decoding |
 | `indexing/hierarchy_index.py` | `HierarchyIndexer`: instance/scope traversal and shared bodies |
 | `indexing/signal_index.py` | `SignalIndexer`: declarations, ports and aliases |
 | `indexing/dependency_index.py` | `DependencyIndexer`: assignments, reads/writes and dependencies |
@@ -422,4 +556,5 @@ errors, or unsupported shapes. See `ast_source.log` for compiler failures.
 4. `loading/ast_index.py`: follow root validation and top-level selection.
 5. `indexing/semantic_index.py`: follow `build()`, then the separate hierarchy,
    signal and dependency index modules.
-6. `cli/query.py`: follow module/signal selection and source reporting.
+6. `storage/schema.py` and `storage/repository.py`: inspect SQL only when needed.
+7. `cli/query.py`: follow module/signal selection and source reporting.

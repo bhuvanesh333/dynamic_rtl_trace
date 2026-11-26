@@ -1,0 +1,713 @@
+{
+  "design": {
+    "name": "$root",
+    "kind": "Root",
+    "addr": 93825366382560,
+    "members": [
+      {
+        "name": "",
+        "kind": "CompilationUnit",
+        "addr": 93825366451344
+      },
+      {
+        "name": "top_module_dff",
+        "kind": "Instance",
+        "source_file": "../rtl/dff.sv",
+        "source_line": 19,
+        "source_column": 8,
+        "addr": 93825366451920,
+        "body": {
+          "name": "top_module_dff",
+          "kind": "InstanceBody",
+          "source_file": "../rtl/dff.sv",
+          "source_line": 19,
+          "source_column": 8,
+          "addr": 93825366451616,
+          "members": [
+            {
+              "name": "clk",
+              "kind": "Port",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 20,
+              "source_column": 18,
+              "addr": 93825366452056,
+              "type": "logic",
+              "direction": "In",
+              "internalSymbol": "93825366452176 clk"
+            },
+            {
+              "name": "clk",
+              "kind": "Net",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 20,
+              "source_column": 18,
+              "addr": 93825366452176,
+              "type": "logic",
+              "netType": {
+                "name": "wire",
+                "kind": "NetType",
+                "addr": 93825366305696,
+                "type": "logic"
+              }
+            },
+            {
+              "name": "rst_n",
+              "kind": "Port",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 20,
+              "source_column": 23,
+              "addr": 93825366452336,
+              "type": "logic",
+              "direction": "In",
+              "internalSymbol": "93825366452456 rst_n"
+            },
+            {
+              "name": "rst_n",
+              "kind": "Net",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 20,
+              "source_column": 23,
+              "addr": 93825366452456,
+              "type": "logic",
+              "netType": {
+                "name": "wire",
+                "kind": "NetType",
+                "addr": 93825366305696,
+                "type": "logic"
+              }
+            },
+            {
+              "name": "en",
+              "kind": "Port",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 20,
+              "source_column": 30,
+              "addr": 93825366452616,
+              "type": "logic",
+              "direction": "In",
+              "internalSymbol": "93825366452736 en"
+            },
+            {
+              "name": "en",
+              "kind": "Net",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 20,
+              "source_column": 30,
+              "addr": 93825366452736,
+              "type": "logic",
+              "netType": {
+                "name": "wire",
+                "kind": "NetType",
+                "addr": 93825366305696,
+                "type": "logic"
+              }
+            },
+            {
+              "name": "a",
+              "kind": "Port",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 21,
+              "source_column": 24,
+              "addr": 93825366452896,
+              "type": "logic[3:0]",
+              "direction": "In",
+              "internalSymbol": "93825366453016 a"
+            },
+            {
+              "name": "a",
+              "kind": "Net",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 21,
+              "source_column": 24,
+              "addr": 93825366453016,
+              "type": "logic[3:0]",
+              "netType": {
+                "name": "wire",
+                "kind": "NetType",
+                "addr": 93825366305696,
+                "type": "logic"
+              }
+            },
+            {
+              "name": "out",
+              "kind": "Port",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 22,
+              "source_column": 24,
+              "addr": 93825366453176,
+              "type": "logic[3:0]",
+              "direction": "Out",
+              "internalSymbol": "93825366453296 out"
+            },
+            {
+              "name": "out",
+              "kind": "Variable",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 22,
+              "source_column": 24,
+              "addr": 93825366453296,
+              "type": "logic[3:0]",
+              "lifetime": "Static"
+            },
+            {
+              "name": "u_dff",
+              "kind": "Instance",
+              "source_file": "../rtl/dff.sv",
+              "source_line": 25,
+              "source_column": 17,
+              "addr": 93825366453472,
+              "body": {
+                "name": "dff_example",
+                "kind": "InstanceBody",
+                "source_file": "../rtl/dff.sv",
+                "source_line": 1,
+                "source_column": 8,
+                "addr": 93825366453600,
+                "members": [
+                  {
+                    "name": "clk",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 2,
+                    "source_column": 18,
+                    "addr": 93825366454680,
+                    "type": "logic",
+                    "direction": "In",
+                    "internalSymbol": "93825366454800 clk"
+                  },
+                  {
+                    "name": "clk",
+                    "kind": "Net",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 2,
+                    "source_column": 18,
+                    "addr": 93825366454800,
+                    "type": "logic",
+                    "netType": {
+                      "name": "wire",
+                      "kind": "NetType",
+                      "addr": 93825366305696,
+                      "type": "logic"
+                    }
+                  },
+                  {
+                    "name": "rst_n",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 3,
+                    "source_column": 18,
+                    "addr": 93825366467760,
+                    "type": "logic",
+                    "direction": "In",
+                    "internalSymbol": "93825366467880 rst_n"
+                  },
+                  {
+                    "name": "rst_n",
+                    "kind": "Net",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 3,
+                    "source_column": 18,
+                    "addr": 93825366467880,
+                    "type": "logic",
+                    "netType": {
+                      "name": "wire",
+                      "kind": "NetType",
+                      "addr": 93825366305696,
+                      "type": "logic"
+                    }
+                  },
+                  {
+                    "name": "en",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 4,
+                    "source_column": 18,
+                    "addr": 93825366468040,
+                    "type": "logic",
+                    "direction": "In",
+                    "internalSymbol": "93825366468160 en"
+                  },
+                  {
+                    "name": "en",
+                    "kind": "Net",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 4,
+                    "source_column": 18,
+                    "addr": 93825366468160,
+                    "type": "logic",
+                    "netType": {
+                      "name": "wire",
+                      "kind": "NetType",
+                      "addr": 93825366305696,
+                      "type": "logic"
+                    }
+                  },
+                  {
+                    "name": "a",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 5,
+                    "source_column": 24,
+                    "addr": 93825366468320,
+                    "type": "logic[3:0]",
+                    "direction": "In",
+                    "internalSymbol": "93825366468440 a"
+                  },
+                  {
+                    "name": "a",
+                    "kind": "Net",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 5,
+                    "source_column": 24,
+                    "addr": 93825366468440,
+                    "type": "logic[3:0]",
+                    "netType": {
+                      "name": "wire",
+                      "kind": "NetType",
+                      "addr": 93825366305696,
+                      "type": "logic"
+                    }
+                  },
+                  {
+                    "name": "q",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 6,
+                    "source_column": 24,
+                    "addr": 93825366468600,
+                    "type": "logic[3:0]",
+                    "direction": "Out",
+                    "internalSymbol": "93825366468720 q"
+                  },
+                  {
+                    "name": "q",
+                    "kind": "Variable",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 6,
+                    "source_column": 24,
+                    "addr": 93825366468720,
+                    "type": "logic[3:0]",
+                    "lifetime": "Static"
+                  },
+                  {
+                    "name": "",
+                    "kind": "ProceduralBlock",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 9,
+                    "source_column": 5,
+                    "addr": 93825366453840,
+                    "procedureKind": "AlwaysFF",
+                    "body": {
+                      "source_file_start": "../rtl/dff.sv",
+                      "source_file_end": "../rtl/dff.sv",
+                      "source_line_start": 9,
+                      "source_line_end": 14,
+                      "source_column_start": 15,
+                      "source_column_end": 8,
+                      "kind": "Timed",
+                      "timing": {
+                        "source_file_start": "../rtl/dff.sv",
+                        "source_file_end": "../rtl/dff.sv",
+                        "source_line_start": 9,
+                        "source_line_end": 9,
+                        "source_column_start": 16,
+                        "source_column_end": 46,
+                        "kind": "EventList",
+                        "events": [
+                          {
+                            "source_file_start": "../rtl/dff.sv",
+                            "source_file_end": "../rtl/dff.sv",
+                            "source_line_start": 9,
+                            "source_line_end": 9,
+                            "source_column_start": 17,
+                            "source_column_end": 28,
+                            "kind": "SignalEvent",
+                            "expr": {
+                              "source_file_start": "../rtl/dff.sv",
+                              "source_file_end": "../rtl/dff.sv",
+                              "source_line_start": 9,
+                              "source_line_end": 9,
+                              "source_column_start": 25,
+                              "source_column_end": 28,
+                              "kind": "NamedValue",
+                              "type": "logic",
+                              "symbol": "93825366454800 clk"
+                            },
+                            "edge": "PosEdge"
+                          },
+                          {
+                            "source_file_start": "../rtl/dff.sv",
+                            "source_file_end": "../rtl/dff.sv",
+                            "source_line_start": 9,
+                            "source_line_end": 9,
+                            "source_column_start": 32,
+                            "source_column_end": 45,
+                            "kind": "SignalEvent",
+                            "expr": {
+                              "source_file_start": "../rtl/dff.sv",
+                              "source_file_end": "../rtl/dff.sv",
+                              "source_line_start": 9,
+                              "source_line_end": 9,
+                              "source_column_start": 40,
+                              "source_column_end": 45,
+                              "kind": "NamedValue",
+                              "type": "logic",
+                              "symbol": "93825366467880 rst_n"
+                            },
+                            "edge": "NegEdge"
+                          }
+                        ]
+                      },
+                      "stmt": {
+                        "source_file_start": "../rtl/dff.sv",
+                        "source_file_end": "../rtl/dff.sv",
+                        "source_line_start": 10,
+                        "source_line_end": 13,
+                        "source_column_start": 9,
+                        "source_column_end": 20,
+                        "kind": "Block",
+                        "blockKind": "Sequential",
+                        "body": {
+                          "source_file_start": "../rtl/dff.sv",
+                          "source_file_end": "../rtl/dff.sv",
+                          "source_line_start": 10,
+                          "source_line_end": 13,
+                          "source_column_start": 9,
+                          "source_column_end": 20,
+                          "kind": "Conditional",
+                          "conditions": [
+                            {
+                              "expr": {
+                                "source_file_start": "../rtl/dff.sv",
+                                "source_file_end": "../rtl/dff.sv",
+                                "source_line_start": 10,
+                                "source_line_end": 10,
+                                "source_column_start": 13,
+                                "source_column_end": 19,
+                                "kind": "UnaryOp",
+                                "type": "logic",
+                                "op": "LogicalNot",
+                                "operand": {
+                                  "source_file_start": "../rtl/dff.sv",
+                                  "source_file_end": "../rtl/dff.sv",
+                                  "source_line_start": 10,
+                                  "source_line_end": 10,
+                                  "source_column_start": 14,
+                                  "source_column_end": 19,
+                                  "kind": "NamedValue",
+                                  "type": "logic",
+                                  "symbol": "93825366467880 rst_n"
+                                }
+                              }
+                            }
+                          ],
+                          "check": "None",
+                          "ifTrue": {
+                            "source_file_start": "../rtl/dff.sv",
+                            "source_file_end": "../rtl/dff.sv",
+                            "source_line_start": 11,
+                            "source_line_end": 11,
+                            "source_column_start": 13,
+                            "source_column_end": 26,
+                            "kind": "ExpressionStatement",
+                            "expr": {
+                              "source_file_start": "../rtl/dff.sv",
+                              "source_file_end": "../rtl/dff.sv",
+                              "source_line_start": 11,
+                              "source_line_end": 11,
+                              "source_column_start": 13,
+                              "source_column_end": 25,
+                              "kind": "Assignment",
+                              "type": "logic[3:0]",
+                              "left": {
+                                "source_file_start": "../rtl/dff.sv",
+                                "source_file_end": "../rtl/dff.sv",
+                                "source_line_start": 11,
+                                "source_line_end": 11,
+                                "source_column_start": 13,
+                                "source_column_end": 14,
+                                "kind": "NamedValue",
+                                "type": "logic[3:0]",
+                                "symbol": "93825366468720 q"
+                              },
+                              "right": {
+                                "source_file_start": "../rtl/dff.sv",
+                                "source_file_end": "../rtl/dff.sv",
+                                "source_line_start": 11,
+                                "source_line_end": 11,
+                                "source_column_start": 18,
+                                "source_column_end": 25,
+                                "kind": "Conversion",
+                                "type": "logic[3:0]",
+                                "operand": {
+                                  "source_file_start": "../rtl/dff.sv",
+                                  "source_file_end": "../rtl/dff.sv",
+                                  "source_line_start": 11,
+                                  "source_line_end": 11,
+                                  "source_column_start": 18,
+                                  "source_column_end": 25,
+                                  "kind": "IntegerLiteral",
+                                  "type": "bit[3:0]",
+                                  "value": "4'b0",
+                                  "constant": "4'b0"
+                                },
+                                "constant": "4'b0"
+                              },
+                              "isNonBlocking": true
+                            }
+                          },
+                          "ifFalse": {
+                            "source_file_start": "../rtl/dff.sv",
+                            "source_file_end": "../rtl/dff.sv",
+                            "source_line_start": 12,
+                            "source_line_end": 13,
+                            "source_column_start": 14,
+                            "source_column_end": 20,
+                            "kind": "Conditional",
+                            "conditions": [
+                              {
+                                "expr": {
+                                  "source_file_start": "../rtl/dff.sv",
+                                  "source_file_end": "../rtl/dff.sv",
+                                  "source_line_start": 12,
+                                  "source_line_end": 12,
+                                  "source_column_start": 18,
+                                  "source_column_end": 20,
+                                  "kind": "NamedValue",
+                                  "type": "logic",
+                                  "symbol": "93825366468160 en"
+                                }
+                              }
+                            ],
+                            "check": "None",
+                            "ifTrue": {
+                              "source_file_start": "../rtl/dff.sv",
+                              "source_file_end": "../rtl/dff.sv",
+                              "source_line_start": 13,
+                              "source_line_end": 13,
+                              "source_column_start": 13,
+                              "source_column_end": 20,
+                              "kind": "ExpressionStatement",
+                              "expr": {
+                                "source_file_start": "../rtl/dff.sv",
+                                "source_file_end": "../rtl/dff.sv",
+                                "source_line_start": 13,
+                                "source_line_end": 13,
+                                "source_column_start": 13,
+                                "source_column_end": 19,
+                                "kind": "Assignment",
+                                "type": "logic[3:0]",
+                                "left": {
+                                  "source_file_start": "../rtl/dff.sv",
+                                  "source_file_end": "../rtl/dff.sv",
+                                  "source_line_start": 13,
+                                  "source_line_end": 13,
+                                  "source_column_start": 13,
+                                  "source_column_end": 14,
+                                  "kind": "NamedValue",
+                                  "type": "logic[3:0]",
+                                  "symbol": "93825366468720 q"
+                                },
+                                "right": {
+                                  "source_file_start": "../rtl/dff.sv",
+                                  "source_file_end": "../rtl/dff.sv",
+                                  "source_line_start": 13,
+                                  "source_line_end": 13,
+                                  "source_column_start": 18,
+                                  "source_column_end": 19,
+                                  "kind": "NamedValue",
+                                  "type": "logic[3:0]",
+                                  "symbol": "93825366468440 a"
+                                },
+                                "isNonBlocking": true
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "definition": "93825366345360 dff_example"
+              },
+              "connections": [
+                {
+                  "port": {
+                    "name": "clk",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 2,
+                    "source_column": 18,
+                    "addr": 93825366454680,
+                    "type": "logic",
+                    "direction": "In",
+                    "internalSymbol": "93825366454800 clk"
+                  },
+                  "expr": {
+                    "source_file_start": "../rtl/dff.sv",
+                    "source_file_end": "../rtl/dff.sv",
+                    "source_line_start": 26,
+                    "source_line_end": 26,
+                    "source_column_start": 14,
+                    "source_column_end": 17,
+                    "kind": "NamedValue",
+                    "type": "logic",
+                    "symbol": "93825366452176 clk"
+                  }
+                },
+                {
+                  "port": {
+                    "name": "rst_n",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 3,
+                    "source_column": 18,
+                    "addr": 93825366467760,
+                    "type": "logic",
+                    "direction": "In",
+                    "internalSymbol": "93825366467880 rst_n"
+                  },
+                  "expr": {
+                    "source_file_start": "../rtl/dff.sv",
+                    "source_file_end": "../rtl/dff.sv",
+                    "source_line_start": 27,
+                    "source_line_end": 27,
+                    "source_column_start": 16,
+                    "source_column_end": 21,
+                    "kind": "NamedValue",
+                    "type": "logic",
+                    "symbol": "93825366452456 rst_n"
+                  }
+                },
+                {
+                  "port": {
+                    "name": "en",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 4,
+                    "source_column": 18,
+                    "addr": 93825366468040,
+                    "type": "logic",
+                    "direction": "In",
+                    "internalSymbol": "93825366468160 en"
+                  },
+                  "expr": {
+                    "source_file_start": "../rtl/dff.sv",
+                    "source_file_end": "../rtl/dff.sv",
+                    "source_line_start": 28,
+                    "source_line_end": 28,
+                    "source_column_start": 13,
+                    "source_column_end": 15,
+                    "kind": "NamedValue",
+                    "type": "logic",
+                    "symbol": "93825366452736 en"
+                  }
+                },
+                {
+                  "port": {
+                    "name": "a",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 5,
+                    "source_column": 24,
+                    "addr": 93825366468320,
+                    "type": "logic[3:0]",
+                    "direction": "In",
+                    "internalSymbol": "93825366468440 a"
+                  },
+                  "expr": {
+                    "source_file_start": "../rtl/dff.sv",
+                    "source_file_end": "../rtl/dff.sv",
+                    "source_line_start": 29,
+                    "source_line_end": 29,
+                    "source_column_start": 12,
+                    "source_column_end": 13,
+                    "kind": "NamedValue",
+                    "type": "logic[3:0]",
+                    "symbol": "93825366453016 a"
+                  }
+                },
+                {
+                  "port": {
+                    "name": "q",
+                    "kind": "Port",
+                    "source_file": "../rtl/dff.sv",
+                    "source_line": 6,
+                    "source_column": 24,
+                    "addr": 93825366468600,
+                    "type": "logic[3:0]",
+                    "direction": "Out",
+                    "internalSymbol": "93825366468720 q"
+                  },
+                  "expr": {
+                    "source_file_start": "../rtl/dff.sv",
+                    "source_file_end": "../rtl/dff.sv",
+                    "source_line_start": 30,
+                    "source_line_end": 30,
+                    "source_column_start": 12,
+                    "source_column_end": 15,
+                    "kind": "Assignment",
+                    "type": "logic[3:0]",
+                    "left": {
+                      "source_file_start": "../rtl/dff.sv",
+                      "source_file_end": "../rtl/dff.sv",
+                      "source_line_start": 30,
+                      "source_line_end": 30,
+                      "source_column_start": 12,
+                      "source_column_end": 15,
+                      "kind": "NamedValue",
+                      "type": "logic[3:0]",
+                      "symbol": "93825366453296 out"
+                    },
+                    "right": {
+                      "source_file_start": "../rtl/dff.sv",
+                      "source_file_end": "../rtl/dff.sv",
+                      "source_line_start": 30,
+                      "source_line_end": 30,
+                      "source_column_start": 12,
+                      "source_column_end": 15,
+                      "kind": "EmptyArgument",
+                      "type": "logic[3:0]"
+                    },
+                    "isNonBlocking": false
+                  }
+                }
+              ]
+            }
+          ],
+          "definition": "93825366352304 top_module_dff"
+        },
+        "connections": [
+        ]
+      }
+    ]
+  },
+  "definitions": [
+    {
+      "name": "dff_example",
+      "kind": "Definition",
+      "source_file": "../rtl/dff.sv",
+      "source_line": 1,
+      "source_column": 8,
+      "addr": 93825366345360,
+      "defaultNetType": "93825366305696 wire",
+      "definitionKind": "Module",
+      "defaultLifetime": "Static",
+      "unconnectedDrive": "None",
+      "cellDefine": false
+    },
+    {
+      "name": "top_module_dff",
+      "kind": "Definition",
+      "source_file": "../rtl/dff.sv",
+      "source_line": 19,
+      "source_column": 8,
+      "addr": 93825366352304,
+      "defaultNetType": "93825366305696 wire",
+      "definitionKind": "Module",
+      "defaultLifetime": "Static",
+      "unconnectedDrive": "None",
+      "cellDefine": false
+    }
+  ]
+}

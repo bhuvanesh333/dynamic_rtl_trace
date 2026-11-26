@@ -23,12 +23,6 @@ def children(node):
         yield from node
 
 
-def with_context(nodes, context):
-    """Bind context per iterator frame so sibling traversal cannot inherit it."""
-    for node in nodes:
-        yield node, context
-
-
 def component(name):
     # Preserve escaped identifiers containing dots as one path component.
     return name if re.fullmatch(r"[A-Za-z_$][\w$]*(?:\[-?\d+\])*", name) else f"\\{name} "

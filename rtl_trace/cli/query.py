@@ -7,7 +7,7 @@ from rtl_trace.models import SourceLocation
 
 
 class RtlSignalQuery:
-    def __init__(self, index:SemanticIndex, *, source_base_dir):
+    def __init__(self, index: SemanticIndex, *, source_base_dir):
         self.index = index
         self.source_base_dir = Path(source_base_dir).resolve()
 
@@ -116,12 +116,7 @@ class RtlSignalQuery:
         With a selected source line that lies inside an assignment, only the data
         dependencies of that assignment are listed (q <= a  ->  a).
         """
-        instance = self.index.get_instance(signal.instance_path)
-        print(f"\nSignal: {signal.scope}.{signal.name} "
-              f"({signal.direction or 'internal'}, {signal.type or 'unknown type'}, module {instance.module_name})")
-        print(f"Declared at: {self.location(signal.source)}")
-        print(f"Source index: {signal.id}")
-
+        self.print_signal_header(signal)
         print(f"\n{direction.capitalize()} dependencies:")
         count = 0
         empty_note = "None found (constants or unsupported constructs)."
@@ -134,11 +129,7 @@ class RtlSignalQuery:
         if direction == "forward" and line is not None and column is not None and role is None:
             # Declaration selected: the next step is where this same signal is used,
             # not the signals those statements drive.
-            for file, ref_line, ref_col, use_role in self.index.uses(signal.id):
-                count += 1
-                print(f"{count}. {signal.scope}.{signal.name} ({use_role}, source index {signal.id})")
-                print(f"   declared at: {self.location(signal.source)}")
-                print(f"   used at: {self.location(SourceLocation(file, ref_line, ref_col))}")
+            count = self.print_signal_uses(signal)
             edges = []
         elif direction == "forward" and role in ("control", "event", "selection"):
             # A condition or clock reference drives nothing on its own line;
@@ -149,17 +140,38 @@ class RtlSignalQuery:
             edges = [edge for edge in edges if edge.assignment_id in selected and edge.role == "data"]
         for edge in edges:
             count += 1
-            endpoint = self.index.signal(edge.source_id if direction == "backward" else edge.target_id)
-            assignment = self.index.assignment(edge.assignment_id)
-            print(f"{count}. {endpoint.scope}.{endpoint.name} ({edge.role}, source index {endpoint.id})")
-            print(f"   declared at: {self.location(endpoint.source)}")
-            span = assignment["source"]
-            for file, ref_line, ref_col in self.index.occurrences_between(
-                    endpoint.id, span.line, span.end_line or span.line):
-                print(f"   used at: {self.location(SourceLocation(file, ref_line, ref_col))}")
-            print(f"   {assignment['kind']} at: {self.location(span)}")
+            self.print_dependency(count, edge, direction)
         if not count:
             print(empty_note)
         issues = self.index.summary()["issues"]
         if issues:
             print(f"Note: {issues} analysis issues; results may be incomplete.")
+
+    def print_signal_header(self, signal):
+        instance = self.index.get_instance(signal.instance_path)
+        print(f"\nSignal: {signal.scope}.{signal.name} "
+              f"({signal.direction or 'internal'}, {signal.type or 'unknown type'}, module {instance.module_name})")
+        print(f"Declared at: {self.location(signal.source)}")
+        print(f"Source index: {signal.id}")
+
+    def print_signal_uses(self, signal):
+        """A forward query at a declaration reports where that signal is read."""
+        count = 0
+        for file, line, column, role in self.index.uses(signal.id):
+            count += 1
+            print(f"{count}. {signal.scope}.{signal.name} ({role}, source index {signal.id})")
+            print(f"   declared at: {self.location(signal.source)}")
+            print(f"   used at: {self.location(SourceLocation(file, line, column))}")
+        return count
+
+    def print_dependency(self, number, edge, direction):
+        endpoint_id = edge.source_id if direction == "backward" else edge.target_id
+        endpoint = self.index.signal(endpoint_id)
+        assignment = self.index.assignment(edge.assignment_id)
+        print(f"{number}. {endpoint.scope}.{endpoint.name} ({edge.role}, source index {endpoint.id})")
+        print(f"   declared at: {self.location(endpoint.source)}")
+        source = assignment["source"]
+        for file, line, column in self.index.occurrences_between(
+                endpoint.id, source.line, source.end_line or source.line):
+            print(f"   used at: {self.location(SourceLocation(file, line, column))}")
+        print(f"   {assignment['kind']} at: {self.location(source)}")

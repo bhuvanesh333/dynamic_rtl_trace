@@ -8,8 +8,8 @@
         "yosys": "/data/home/bhuvanesh/Bhuvanesh/Formal_Workspace/tools/oss-cad-suite/bin/yosys"
     },
     "rtl_trace": {
-        "enabled": false,
-        "rerun": true,
+        "enabled": true,
+        "rerun": false,
         "direction": "forward",
         "select": {
             "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
@@ -19,7 +19,7 @@
         }
     },
     "schematic": {
-        "enabled": true,
+        "enabled": false,
         "rerun": true,
         "direction": "forward",
         "select": {

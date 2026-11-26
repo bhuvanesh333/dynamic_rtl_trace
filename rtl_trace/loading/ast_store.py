@@ -1,5 +1,6 @@
 """Stream AST JSON into SQLite and expose containers without loading subtrees."""
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import sqlite3
@@ -7,6 +8,23 @@ from tempfile import TemporaryDirectory
 
 import ijson
 from logger import logger
+
+
+@dataclass
+class JsonContainerFrame:
+    """An open JSON container and the name/index of its next child."""
+
+    node_id: int
+    kind: str
+    property_name: str | None = None
+    next_array_index: int = 0
+
+    def take_child_name(self):
+        if self.kind == "object":
+            return self.property_name
+        name = str(self.next_array_index)
+        self.next_array_index += 1
+        return name
 
 
 class AstObject(Mapping):
@@ -129,42 +147,61 @@ class AstStore:
         return connection
 
     def import_json(self, path):
+        """Turn JSON events into rows, keeping only open containers in memory.
+
+        Example: {"design": {"kind": "Root"}} produces an object row,
+        its child object named "design", and a scalar child named "kind".
+        """
         self.connection.execute(
             "CREATE TABLE nodes (id INTEGER PRIMARY KEY, parent INTEGER, name TEXT, kind TEXT, value TEXT)")
-        stack = []
-        node_id = 0
-        batch = []
+        container_stack = []
+        next_node_id = 0
+        pending_rows = []
+
         try:
             with path.open("rb") as stream:
                 for event, value in ijson.basic_parse(stream):
                     if event == "map_key":
-                        stack[-1][2] = value
+                        container_stack[-1].property_name = value
                         continue
                     if event in ("end_map", "end_array"):
-                        stack.pop()
+                        container_stack.pop()
                         continue
-                    node_id += 1
-                    parent, name = None, None
-                    if stack:
-                        frame = stack[-1]
-                        parent = frame[0]
-                        name = frame[2] if frame[1] == "object" else str(frame[2])
-                        if frame[1] == "array":
-                            frame[2] += 1
-                    kind = {"start_map": "object", "start_array": "array"}.get(event, "scalar")
-                    encoded = (None if kind != "scalar" else str(value) if event == "number"
-                               else json.dumps(value, ensure_ascii=False))
-                    batch.append((node_id, parent, name, kind, encoded))
-                    if kind != "scalar":
-                        stack.append([node_id, kind, 0 if kind == "array" else None])
-                    if len(batch) >= 4096:
-                        self.connection.executemany("INSERT INTO nodes VALUES (?,?,?,?,?)", batch)
-                        batch.clear()
-            self.connection.executemany("INSERT INTO nodes VALUES (?,?,?,?,?)", batch)
+
+                    # Objects, arrays and scalar values each get their own row.
+                    next_node_id += 1
+                    parent_id = None
+                    child_name = None
+                    if container_stack:
+                        parent = container_stack[-1]
+                        parent_id = parent.node_id
+                        child_name = parent.take_child_name()
+
+                    storage_kind = {"start_map": "object", "start_array": "array"}.get(event, "scalar")
+                    encoded_value = self.encode_scalar(event, value) if storage_kind == "scalar" else None
+                    pending_rows.append((next_node_id, parent_id, child_name, storage_kind, encoded_value))
+
+                    if storage_kind in ("object", "array"):
+                        container_stack.append(JsonContainerFrame(next_node_id, storage_kind))
+                    if len(pending_rows) >= 4096:
+                        self.insert_rows(pending_rows)
+                        pending_rows.clear()
+
+            self.insert_rows(pending_rows)
             self.connection.execute("CREATE INDEX children ON nodes(parent, name)")
             self.connection.commit()
         except ijson.JSONError as exc:
             raise ValueError(f"Invalid AST JSON in {path}: {exc}") from exc
+
+    @staticmethod
+    def encode_scalar(event, value):
+        # ijson may return Decimal for a number; preserve its numeric JSON text.
+        if event == "number":
+            return str(value)
+        return json.dumps(value, ensure_ascii=False)
+
+    def insert_rows(self, rows):
+        self.connection.executemany("INSERT INTO nodes VALUES (?,?,?,?,?)", rows)
 
     def decode(self, row):
         if row is None:

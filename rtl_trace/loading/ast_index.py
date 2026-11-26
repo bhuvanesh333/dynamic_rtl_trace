@@ -94,9 +94,8 @@ class AstIndex:
         if store is not None:
             store.close()
 
-    def build_semantic_index(self)->SemanticIndex:
+    def build_semantic_index(self) -> SemanticIndex:
         """Build or reopen the disk-backed hierarchy and RTL dependency records."""
-        from rtl_trace.indexing.semantic_index import SemanticIndex
         return SemanticIndex(self).build()
 
     def __enter__(self):
