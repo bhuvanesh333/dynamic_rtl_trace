@@ -72,3 +72,10 @@ testing_env/schematic/*
 !testing_env/schematic/.agent/
 testing_env/schematic/.agent/*
 !testing_env/schematic/.agent/schematic_test_orchestrator.md
+
+# Keep the RTL trace orchestrator reviewable; other local test artifacts stay ignored.
+!testing_env/rtl_trace/
+testing_env/rtl_trace/*
+!testing_env/rtl_trace/.agent/
+testing_env/rtl_trace/.agent/*
+!testing_env/rtl_trace/.agent/rtl_trace_test_orchestrator.md

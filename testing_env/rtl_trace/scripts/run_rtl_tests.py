@@ -60,6 +60,12 @@ def parse_report(text, exit_code):
             dependency['declared'] = position(line.split(':', 1)[1])
         elif dependency is not None and line.strip().startswith('used at:'):
             dependency['used'].append(position(line.split(':', 1)[1]))
+        elif dependency is not None and line.strip().startswith('Next source:'):
+            location = line.split(':', 1)[1].strip()
+            dependency['next_source'] = (None if location == 'unavailable in AST export'
+                                         else position(location))
+        elif dependency is not None and line.strip().startswith('Next module:'):
+            dependency['next_module'] = line.split(':', 1)[1].strip()
         elif dependency is not None and (found := re.match(r'\s+(assignment|port_input|port_output) at: (.*)$', line)):
             dependency['via_kind'], dependency['via'] = found.group(1), position(found.group(2))
         elif line.startswith('Run failed:'):

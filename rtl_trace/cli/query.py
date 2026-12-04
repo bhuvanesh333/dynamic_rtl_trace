@@ -113,8 +113,8 @@ class RtlSignalQuery:
     def print_report(self, signal, *, direction="backward", line=None, column=None):
         """Print declaration identity plus source locations for direct dependencies.
 
-        With a selected source line that lies inside an assignment, only the data
-        dependencies of that assignment are listed (q <= a  ->  a).
+        At an assignment, backward queries include data and selection reads.
+        Forward data tracing stops at an index/selector occurrence.
         """
         self.print_signal_header(signal)
         print(f"\n{direction.capitalize()} dependencies:")
@@ -131,13 +131,19 @@ class RtlSignalQuery:
             # not the signals those statements drive.
             count = self.print_signal_uses(signal)
             edges = []
-        elif direction == "forward" and role in ("control", "event", "selection"):
+        elif direction == "forward" and role in ("control", "event"):
             # A condition or clock reference drives nothing on its own line;
             # the assignments it guards are separate statements.
             edges = []
             empty_note = "None found (this reference only guards or clocks other statements)."
+        elif direction == "forward" and role == "selection":
+            edges = []
+            empty_note = "None found (selection reference; no next forward data source)."
         elif selected:
-            edges = [edge for edge in edges if edge.assignment_id in selected and edge.role == "data"]
+            roles = ({"data", "selection"} if direction == "backward"
+                     else {"data"})
+            edges = [edge for edge in edges
+                     if edge.assignment_id in selected and edge.role in roles]
         for edge in edges:
             count += 1
             self.print_dependency(count, edge, direction)
@@ -160,18 +166,47 @@ class RtlSignalQuery:
         for file, line, column, role in self.index.uses(signal.id):
             count += 1
             print(f"{count}. {signal.scope}.{signal.name} ({role}, source index {signal.id})")
+            self.print_next_source(signal, [SourceLocation(file, line, column)])
             print(f"   declared at: {self.location(signal.source)}")
             print(f"   used at: {self.location(SourceLocation(file, line, column))}")
         return count
+
+    def next_source(self, signal, candidates):
+        """Choose a real token resolving to this endpoint, without guessing a span."""
+        for source in candidates:
+            if (not source.file or source.line is None or source.column is None
+                    or source.line < 1 or source.column < 1):
+                continue
+            filename = self.path_key(source.file, exported=True)
+            matches = self.source_matches(filename, source.line, column=source.column,
+                                          instance=signal.instance_path, scope=signal.scope)
+            if any(match.id == signal.id for match in matches):
+                return source
+        return None
+
+    def print_next_source(self, signal, candidates):
+        source = self.next_source(signal, candidates)
+        owner = self.index.get_instance(signal.instance_path)
+        print(f"   Next source index: {signal.id}")
+        print(f"   Next source: {self.location(source) if source else 'unavailable in AST export'}")
+        print(f"   Next module: {owner.module_name or owner.path}")
 
     def print_dependency(self, number, edge, direction):
         endpoint_id = edge.source_id if direction == "backward" else edge.target_id
         endpoint = self.index.signal(endpoint_id)
         assignment = self.index.assignment(edge.assignment_id)
         print(f"{number}. {endpoint.scope}.{endpoint.name} ({edge.role}, source index {endpoint.id})")
-        print(f"   declared at: {self.location(endpoint.source)}")
         source = assignment["source"]
-        for file, line, column in self.index.occurrences_between(
-                endpoint.id, source.line, source.end_line or source.line):
+        occurrences = (self.index.occurrences_between(endpoint.id, source.line, source.end_line or source.line)
+                       if source.line is not None else [])
+        # A matching line number in another file is not this assignment's use.
+        candidates = [SourceLocation(file, line, column) for file, line, column in occurrences
+                      if source.file and self.path_key(file, exported=True)
+                      == self.path_key(source.file, exported=True)]
+        # Child input ports and synthetic port reads may have no token in the
+        # parent expression. Their own declaration is a valid next selector.
+        self.print_next_source(endpoint, [*candidates, endpoint.source])
+        print(f"   declared at: {self.location(endpoint.source)}")
+        for file, line, column in occurrences:
             print(f"   used at: {self.location(SourceLocation(file, line, column))}")
         print(f"   {assignment['kind']} at: {self.location(source)}")

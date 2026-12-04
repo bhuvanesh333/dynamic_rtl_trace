@@ -7,15 +7,16 @@
     "tools": {
         "yosys": "/data/home/bhuvanesh/Bhuvanesh/Formal_Workspace/tools/oss-cad-suite/bin/yosys"
     },
+    "rtl_to_schematic": true,
     "rtl_trace": {
         "enabled": true,
         "rerun": false,
-        "direction": "forward",
+        "direction": "backward",
         "select": {
             "file": "Design/test_designs/sequential/DFF/rtl/dff.sv",
-            "line": 20,
+            "line": 13,
             "column": 18,
-            "module": "top_module_dff"
+            "module": "dff_example"
         }
     },
     "schematic": {

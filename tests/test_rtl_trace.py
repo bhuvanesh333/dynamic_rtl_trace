@@ -14,7 +14,9 @@ from unittest.mock import patch
 from rtl_trace import AstIndex, RtlSignalQuery
 from rtl_trace.indexing.semantic_index import SemanticIndex
 from rtl_trace.loading.ast_store import AstArray, AstObject, AstStore
-from tests.rtl_trace_cases import assignment, declaration, expressions_case, hierarchy_case, reference
+from rtl_trace.models import SourceLocation
+from testing_env.rtl_trace.scripts.run_rtl_tests import parse_report
+from tests.rtl_trace_cases import assignment, declaration, expressions_case, hierarchy_case, reference, selection_case
 
 DFF = Path(__file__).parent / 'fixtures' / 'rtl_trace' / 'dff_ast.json'
 
@@ -122,6 +124,162 @@ class RtlTraceTests(unittest.TestCase):
         # Repeated-body references cannot resolve to an arbitrary sibling.
         self.assertIsNone(index.resolve('top', '120 q', {'kind': 'HierarchicalValue'}))
         self.assertIn('Ambiguous', list(index.issues())[-1]['message'])
+
+    def test_rhs_element_and_range_selectors_are_selection_dependencies(self):
+        for kind in ('ElementSelect', 'RangeSelect'):
+            with self.subTest(kind=kind):
+                _, index = self.open_index(selection_case(kind))
+                output = index.find_signal('top', 'selected_bit')
+                selector = index.find_signal('top', 'bit_index')
+                self.assertEqual(self.edge_names(index, output), {
+                    ('bus', 'selected_bit', 'data', 1),
+                    ('bit_index', 'selected_bit', 'selection', 1)})
+                self.assertEqual(index.occurrence_role(selector.id, 4, 31), 'selection')
+                query = RtlSignalQuery(index, source_base_dir=self.directory)
+                text = io.StringIO()
+                with contextlib.redirect_stdout(text):
+                    query.print_report(selector, direction='forward', line=4, column=31)
+                self.assertIn('selection reference; no next forward data source', text.getvalue())
+                self.assertNotIn('top.selected_bit (', text.getvalue())
+                self.assertNotIn('Next source', text.getvalue())
+                text = io.StringIO()
+                with contextlib.redirect_stdout(text):
+                    query.print_report(output, direction='backward', line=4, column=5)
+                self.assertIn('top.bus (data,', text.getvalue())
+                self.assertIn('top.bit_index (selection,', text.getvalue())
+
+    def test_forward_queries_distinguish_data_and_selection_uses_of_one_signal(self):
+        _, index = self.open_index(selection_case(data_index=True))
+        selector = index.find_signal('top', 'bit_index')
+        query = RtlSignalQuery(index, source_base_dir=self.directory)
+        for column, role, excluded in ((31, 'selection', 'data'), (45, 'data', 'selection')):
+            with self.subTest(column=column):
+                text = io.StringIO()
+                with contextlib.redirect_stdout(text):
+                    query.print_report(selector, direction='forward', line=4, column=column)
+                if role == 'selection':
+                    self.assertIn('selection reference; no next forward data source', text.getvalue())
+                    self.assertNotIn('Next source', text.getvalue())
+                else:
+                    self.assertIn(f'top.selected_bit ({role},', text.getvalue())
+                self.assertNotIn(f'top.selected_bit ({excluded},', text.getvalue())
+
+    def test_data_next_source_points_to_the_output_write_token(self):
+        _, index = self.open_index(selection_case())
+        signal = index.find_signal('top', 'bus')
+        endpoint = index.find_signal('top', 'selected_bit')
+        query = RtlSignalQuery(index, source_base_dir=self.directory)
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            query.print_report(signal, direction='forward', line=4, column=27)
+        source = SourceLocation('example.sv', 4, 5)
+        self.assertIn(f'Next source index: {endpoint.id}', text.getvalue())
+        self.assertIn(f'Next source: {query.location(source)}', text.getvalue())
+        self.assertIn('Next module: top', text.getvalue())
+        resolved = query.select_source(self.directory / 'example.sv', 4, column=5, module='top')
+        self.assertEqual(resolved.id, endpoint.id)
+
+    def test_forward_declaration_next_source_points_to_a_use(self):
+        _, index = self.open_index()
+        signal = index.find_signal('top_module_dff.u_dff', 'a')
+        query = RtlSignalQuery(index, source_base_dir=self.directory)
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            query.print_report(signal, direction='forward', line=5, column=24)
+        source = SourceLocation('../rtl/dff.sv', 13, 18)
+        self.assertIn(f'Next source index: {signal.id}', text.getvalue())
+        self.assertIn(f'Next source: {query.location(source)}', text.getvalue())
+
+    def test_hierarchy_next_sources_resolve_the_reported_endpoint(self):
+        _, index = self.open_index()
+        query = RtlSignalQuery(index, source_base_dir=self.directory)
+        cases = [
+            ('top_module_dff', 'a', 'forward', 29, 12, 'top_module_dff.u_dff', 'a', 5, 24),
+            ('top_module_dff', 'out', 'backward', 30, 12, 'top_module_dff.u_dff', 'q', 6, 24),
+            ('top_module_dff.u_dff', 'q', 'forward', 13, 13, 'top_module_dff', 'out', 30, 12),
+        ]
+        for owner, name, direction, line, column, target_owner, target, next_line, next_column in cases:
+            with self.subTest(target=target_owner + '.' + target):
+                signal = index.find_signal(owner, name)
+                endpoint = index.find_signal(target_owner, target)
+                text = io.StringIO()
+                with contextlib.redirect_stdout(text):
+                    query.print_report(signal, direction=direction, line=line, column=column)
+                source = SourceLocation('../rtl/dff.sv', next_line, next_column)
+                self.assertIn(f'Next source index: {endpoint.id}', text.getvalue())
+                self.assertIn(f'Next source: {query.location(source)}', text.getvalue())
+                matches = query.source_matches(self.directory.parent / 'rtl/dff.sv', next_line,
+                                               column=next_column, instance=target_owner)
+                self.assertIn(endpoint.id, [match.id for match in matches])
+
+    def test_next_source_skips_invalid_or_different_signal_locations(self):
+        _, index = self.open_index(selection_case())
+        signal = index.find_signal('top', 'selected_bit')
+        query = RtlSignalQuery(index, source_base_dir=self.directory)
+        valid = SourceLocation('example.sv', 4, 5)
+        self.assertEqual(query.next_source(signal, [SourceLocation(None, None, None),
+                         SourceLocation('example.sv', 4, 0),
+                         SourceLocation('example.sv', 4, 31), valid]), valid)
+
+    def test_missing_endpoint_coordinates_do_not_invent_a_next_source(self):
+        document = selection_case()
+        members = document['design']['members'][0]['body']['members']
+        members[2]['source_column'] = None
+        members[-1]['assignment']['left']['source_column_start'] = None
+        _, index = self.open_index(document)
+        query = RtlSignalQuery(index, source_base_dir=self.directory)
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            query.print_report(index.find_signal('top', 'bus'), direction='forward', line=4, column=27)
+        self.assertIn('Next source: unavailable in AST export', text.getvalue())
+
+    def test_report_parser_keeps_next_location_separate_from_declaration(self):
+        text = ('RTL source match 1: top\nSignal: top.a (input, logic, module top)\n'
+                'Declared at: example.sv:1:1\n1. top.y (selection, source index 42)\n'
+                '   Next source index: 42\n'
+                f'   Next source: {Path.cwd() / "example.sv"}:4:5\n'
+                '   Next module: top\n   declared at: example.sv:2:3\n')
+        dependency = parse_report(text, 0)['matches'][0]['dependencies'][0]
+        self.assertEqual(dependency['next_source'], 'example.sv:4:5')
+        self.assertEqual(dependency['next_module'], 'top')
+        self.assertEqual(dependency['declared'], 'example.sv:2:3')
+        self.assertNotIn('next_source_index', dependency)
+        unavailable = text.replace(str(Path.cwd() / 'example.sv') + ':4:5', 'unavailable in AST export')
+        self.assertIsNone(parse_report(unavailable, 0)['matches'][0]['dependencies'][0]['next_source'])
+
+    def test_control_and_event_forward_occurrences_remain_filtered(self):
+        _, index = self.open_index()
+        query = RtlSignalQuery(index, source_base_dir=self.directory)
+        for name, role in (('en', 'control'), ('clk', 'event')):
+            signal = index.find_signal('top_module_dff.u_dff', name)
+            file, line, column, _ = next(use for use in index.uses(signal.id) if use[3] == role)
+            text = io.StringIO()
+            with contextlib.redirect_stdout(text):
+                query.print_report(signal, direction='forward', line=line, column=column)
+            self.assertIn('this reference only guards or clocks other statements', text.getvalue())
+            self.assertNotIn('top_module_dff.u_dff.q (', text.getvalue())
+
+    def test_version_8_cache_rebuilds_selector_roles_without_importing_ast(self):
+        ast, index = self.open_index(selection_case())
+        selector = index.find_signal('top', 'bit_index')
+        original_nodes = index.db.execute('SELECT * FROM nodes').fetchall()
+        with index.db:
+            index.db.execute("UPDATE rtl_access SET role='data' WHERE signal=? AND role='selection'", (selector.id,))
+            index.db.execute("UPDATE rtl_edges SET role='data' WHERE source=? AND role='selection'", (selector.id,))
+            index.db.execute("UPDATE rtl_occurrences SET role='data' WHERE signal=? AND role='selection'", (selector.id,))
+            index.db.execute('UPDATE rtl_meta SET version=8')
+        ast.close()
+        with patch.object(AstStore, 'import_json', side_effect=AssertionError('Raw AST was re-imported')):
+            with AstIndex.from_file(self.directory / 'example.json', cache_dir=self.directory / 'cache') as reopened:
+                self.assertTrue(reopened.store.cache_reused)
+                upgraded = reopened.build_semantic_index()
+                self.assertFalse(upgraded.cache_reused)
+                output = upgraded.find_signal('top', 'selected_bit')
+                self.assertEqual(self.edge_names(upgraded, output), {
+                    ('bus', 'selected_bit', 'data', 1),
+                    ('bit_index', 'selected_bit', 'selection', 1)})
+                self.assertEqual(upgraded.db.execute('SELECT * FROM nodes').fetchall(), original_nodes)
+                self.assertTrue(reopened.build_semantic_index().cache_reused)
 
     def test_ternary_selection_concatenation_compound_and_issues(self):
         _, index = self.open_index(expressions_case())

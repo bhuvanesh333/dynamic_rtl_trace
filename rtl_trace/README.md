@@ -4,6 +4,12 @@
 declarations, direct dependencies, and assignment source locations. It operates
 independently of the Yosys netlist/schematic backend.
 
+The application can bridge the two backends with top-level config
+`rtl_to_schematic: true` (CLI `--rtl-to-schematic`). It uses the original
+`source_matches()` result as the schematic root instead of printing an RTL
+dependency report. The default false preserves the independent workflows.
+See [source-to-schematic configuration](../data/README.md).
+
 On Windows, Slang generation gets its tool environment from the suite's
 `environment.bat` through the shared `tool_environment.py` helper. The captured
 environment is cached per suite installation per Python process and reused by
@@ -51,7 +57,10 @@ ast.build_semantic_index()
 ```
 
 A matching completed cache skips rebuilding. A failure rolls the semantic build
-back. Semantic schema version 8 removes three unused columns:
+back. Semantic version 9 classifies element/range indices on either side of an
+assignment as `selection` dependencies. Older caches rebuild their semantic
+records automatically from the existing raw AST, without a new Slang export.
+Semantic schema version 8 removed three unused columns:
 `rtl_instances.body`, `rtl_instances.scope`, and `rtl_blocks.scope`. Opening a
 version 7 cache automatically rebuilds semantic tables from the existing raw
 `nodes` table; it does not require re-exporting or re-importing the AST.
@@ -291,11 +300,17 @@ from each read to each write belonging to that assignment.
 | `data` | Signal used by the assigned expression |
 | `control` | Condition controlling a branch or ternary selection |
 | `event` | Timing dependency, such as a clock or asynchronous reset |
-| `selection` | Signal used to select a written element/range |
+| `selection` | Index or range bound selecting a read or written element/range |
 
 Input and output port connections create structural edges between parent and
 child instance signals. Timing events remain `event` dependencies: the backend
 does not assume that every edge-sensitive signal is a clock.
+
+For `assign selected_bit = bus[bit_index];`, `bus` supplies a `data` dependency
+and `bit_index` supplies a `selection` dependency. Forward data tracing from the
+actual index use stops with no next data source; backward from the assignment
+target reports both roles. If a signal is used as data and as an index in the
+same assignment, forward tracing continues only from its data occurrence.
 
 ### 6. Query through indexes
 
@@ -373,6 +388,24 @@ AST node ID: <raw SQLite node ID>; signal index ID: <semantic ID>
 The declaration identifies where the signal was declared. Dependency entries and
 write-assignment entries identify where values are assigned. These locations can
 be different. Paths, line numbers and IDs depend on the actual export.
+
+Each returned dependency or use also prints the next selector explicitly. For
+a data query on `bus` at `8:27`:
+
+```text
+1. bus_operations_example.selected_bit (data, source index 4)
+   Next source index: 4
+   Next source: Design/test_designs/bus_operations/bus_operations_example/rtl/bus_operations_example.sv:8:12
+   Next module: bus_operations_example
+```
+
+For the next query, use that file with `--source-file`, its line and column with
+`--source-line` and `--source-column`, and `Next module` with `--module`. The
+numeric `Next source index` identifies the signal in the current cache; it is not
+a CLI selector. The next location is a verified endpoint token in the linking
+statement when available, or the endpoint's declaration for a hierarchy boundary.
+Declaration-use reports point directly to the reported use. Missing export
+coordinates are shown as unavailable rather than guessed.
 
 ## Mandatory source-location input
 

@@ -45,7 +45,7 @@ Save cases as `testing_env/rtl_trace/cases/TEST_ID/TEST_ID.json` (`TEST_ID` star
 | `steps[].select` | `file`, `line` and `column` (positive integers) are required; `module` is optional. |
 | `steps[].direction` | `forward` (loads) or `backward` (drivers). |
 | `steps[].expected_file` | Distinct per step; defaults to `expected/TEST_ID_stepN.json`. |
-| `test_type`, `checkpoint`, `description`, `comments` | Shown in the reports. |
+| `test_type`, `checkpoint`, `description` | Shown in the reports. |
 
 Steps are independent runs and do not share state. A failed step stops the case.
 
@@ -79,6 +79,13 @@ Expected objects may omit fields, so a hand-written file can check only `signal`
 `declared`. A failed query has an
 `error` text and `exit_code` 1. Paths are repo-relative with forward slashes.
 
+Captured endpoint records also include `next_source` and `next_module`, parsed
+from the CLI's explicit next-query fields. `next_source` is a verified
+`file:line:column` or `null` when the export lacks a usable endpoint position.
+The numeric `Next source index` remains console metadata and is not baselined.
+Reports distinguish a suggested next query from a next checkpoint actually
+executed by the saved case.
+
 ### Short form: list of next drivers/loads
 
 An expected file may be just a JSON list. It is compared with the end signals of all
@@ -108,7 +115,7 @@ Run from the project root:
 .\venv\Scripts\python.exe testing_env/rtl_trace/scripts/run_rtl_tests.py --all
 # Regenerate each case's AST with Slang in its first step
 .\venv\Scripts\python.exe testing_env/rtl_trace/scripts/run_rtl_tests.py --all --regenerate-ast
-# Regenerate reports / start the comment-saving server (port 8766)
+# Regenerate reports / serve reports locally (port 8766)
 .\venv\Scripts\python.exe testing_env/rtl_trace/scripts/generate_test_plan.py --all
 .\venv\Scripts\python.exe testing_env/rtl_trace/scripts/serve_reports.py
 ```
@@ -118,6 +125,15 @@ candidate if the case changed. Normal runs never overwrite approved expectations
 `results/TEST_ID/` holds `actual.json`, `expected.json`, `result.json`, `console.log`
 and, on failure, `mismatch.diff`. Reports are written to `reports/`; open
 `http://127.0.0.1:8766/reports/ALL_TEST_REPORTS.html` while the server runs.
+
+Each checkpoint report shows `Checkpoint`, `Direction`, `Input source`,
+`Output source`, `Next trace`, `Description` and `Final comparison`. Input source
+shows the actual selected file, line, column and RTL statement. Output source
+shows every returned signal's declaration, uses and linking assignment or port
+statement, with source lines. Next trace links to a checkpoint that was actually
+executed. Source links open a local viewer with line anchors and highlighted
+tokens. Regeneration uses existing captures and preserves test cases and approved
+expectations. Reports are static and have no comment editing controls.
 
 ## Cases
 

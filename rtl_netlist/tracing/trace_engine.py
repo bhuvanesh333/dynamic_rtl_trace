@@ -103,6 +103,17 @@ class TraceEngine:
                     return False
                 current = parent[0]
 
+        def closes_alias_cycle(current, target):
+            # Shared-wire names are not hardware feedback. Keep the aliases in
+            # topology, but do not offer a route that only renames a wire back
+            # to an ancestor selection. Cell-mediated feedback remains visible.
+            while current != target:
+                parent = parents[current]
+                if parent is None or parent[1].kind != 'alias':
+                    return False
+                current = parent[0]
+            return True
+
         while pending:
             current = pending.popleft()
             self.expand(graph, current, direction)
@@ -113,6 +124,8 @@ class TraceEngine:
             # Preserve connection ordering for selections with direct choices.
             for edge in reversed(edges):
                 target = edge.target_selection()
+                if edge.kind == 'alias' and closes_alias_cycle(current, target):
+                    continue
                 if step_by_step or not graph.signal(target.signal_id).hidden:
                     add_path(current, edge, target)
                 elif target not in parents:

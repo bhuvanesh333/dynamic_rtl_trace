@@ -1,4 +1,4 @@
-"""Run independent RTL source and schematic workflows from a grouped config."""
+"""Run RTL reports, schematic navigation, or RTL-source-to-schematic navigation."""
 import argparse
 from pathlib import Path
 import sys
@@ -10,6 +10,7 @@ from rtl_sources import RtlSources
 from rtl_trace import AstIndex, RtlSignalQuery, RtlTraceAst
 from rtl_netlist import NetlistJsonParser, TraceSelection
 from rtl_netlist.cli.navigator import navigate
+from cross_probe import RtlSourceSelection, SourceToNetlistMapper
 
 
 def parse_arguments(argv=None):
@@ -25,6 +26,7 @@ def parse_arguments(argv=None):
         "rerun-ast": "Regenerate AST instead of reusing JSON",
         "schematic": "Enable schematic generation/loading/navigation",
         "rerun-schematic": "Regenerate netlist instead of reusing JSON",
+        "rtl-to-schematic": "Open schematic navigation at the signal selected by RTL source location",
     }.items():
         parser.add_argument(f"--{flag}", action=argparse.BooleanOptionalAction,
                             default=None, help=description)
@@ -45,7 +47,7 @@ def parse_arguments(argv=None):
 
 
 class TraceApplication:
-    """Coordinate shared source preparation and independently configured workflows."""
+    """Coordinate source preparation, normal workflows and source-based routing."""
 
     def __init__(self, config:AppConfig):
         self.config = config
@@ -54,21 +56,31 @@ class TraceApplication:
         config = self.config.validate()
         log_file = setup_logging()
         logger.info("Starting run; log: %s", log_file)
-        needs_sources = ((config.rtl_trace.enabled and config.rtl_trace.rerun) or
-                         (config.schematic.enabled and config.schematic.rerun))
-        if (needs_sources or config.schematic.enabled) and not config.design.workspace.is_dir():
+        uses_rtl = config.rtl_trace.enabled or config.rtl_to_schematic
+        uses_schematic = config.schematic.enabled or config.rtl_to_schematic
+        needs_sources = ((uses_rtl and config.rtl_trace.rerun) or
+                         (uses_schematic and config.schematic.rerun))
+        if (needs_sources or uses_schematic) and not config.design.workspace.is_dir():
             raise FileNotFoundError(f"RTL workspace not found: {config.design.workspace}")
 
         # sources contains sources.f file path
         sources = (RtlSources(config.design.workspace, config.design.output_dir).prepare()
                    if needs_sources else None)
         
+        if config.rtl_to_schematic:
+            matches = self.run_rtl_trace(sources, report=False)
+            selected = self.choose_rtl_source(matches)
+            if selected is not None:
+                self.run_schematic(sources, rtl_selection=selected)
+            return
+
         if config.rtl_trace.enabled:
             self.run_rtl_trace(sources)
         if config.schematic.enabled:
             self.run_schematic(sources)
 
-    def run_rtl_trace(self, sources):
+    def run_rtl_trace(self, sources, *, report=True):
+        """Resolve the original source signal; dependency reports are optional."""
         config, rtl = self.config, self.config.rtl_trace
         
         if rtl.rerun:
@@ -80,6 +92,7 @@ class TraceApplication:
             ast_path = rtl.ast_file or config.design.output_dir / "ast_source.json"
             if not ast_path.is_file():
                 raise FileNotFoundError(f"AST file not found: {ast_path}; use --rerun-ast")
+        matches = []
         with AstIndex.from_file(ast_path, rebuild=rtl.rerun) as ast:
             index = ast.build_semantic_index()
             summary = index.summary()
@@ -95,27 +108,56 @@ class TraceApplication:
                     module=select.get("module")):
                 count += 1
                 print(f"\nRTL source match {count}: {signal.instance_path}")
-                query.print_report(signal, direction=rtl.direction, line=select["line"], column=select["column"])
+                owner = index.get_instance(signal.instance_path)
+                declaration_file = (query.path_key(signal.source.file, exported=True)
+                                    if signal.source.file else None)
+                matches.append(RtlSourceSelection(signal, owner.module_name, declaration_file))
+                if report:
+                    query.print_report(signal, direction=rtl.direction, line=select["line"], column=select["column"])
             if not count:
                 raise ValueError(f"No indexed signal at {select['file']}:{select['line']}:{select['column']}")
+        return matches
 
-    def run_schematic(self, sources):
+    @staticmethod
+    def choose_rtl_source(matches):
+        for number, match in enumerate(matches, start=1):
+            signal = match.signal
+            print(f"{number}. {signal.scope}.{signal.name} (module {match.module_name})")
+        if len(matches) == 1:
+            return matches[0]
+        while True:
+            choice = input(f"Choose RTL signal (1-{len(matches)}, q quit): ").strip().lower()
+            if choice == 'q':
+                return None
+            if choice.isdigit() and 1 <= int(choice) <= len(matches):
+                return matches[int(choice) - 1]
+            print("Invalid selection")
+
+    def run_schematic(self, sources, *, rtl_selection=None):
         config, settings = self.config, self.config.schematic
         rtl_folder = config.design.workspace
-        netlist_json = config.design.output_dir / "netlist.json"
+        netlist_path = config.design.output_dir / "netlist.json"
         if settings.rerun:
-            netlist_json = NetlistGenerator(
+            netlist_path = NetlistGenerator(
                 config.design.output_dir, config.tools.yosys, top=config.design.top,
             ).generate(sources)
-        elif not netlist_json.is_file():
-            raise FileNotFoundError(f"Netlist file not found: {netlist_json}; use --rerun-schematic")
-        module, signal_name = settings.select["module"], settings.select["signal"]
-        bit_range, direction = settings.select.get("bits"), settings.direction
+        elif not netlist_path.is_file():
+            raise FileNotFoundError(f"Netlist file not found: {netlist_path}; use --rerun-schematic")
+        bit_range = settings.select.get("bits")
+        direction = config.rtl_trace.direction if rtl_selection is not None else settings.direction
         with NetlistJsonParser.from_file(
-            netlist_json_path=netlist_json, source_base_dir=rtl_folder,
+            netlist_json_path=netlist_path, source_base_dir=rtl_folder,
             yosys_executable=config.tools.yosys,
         ) as netlist_json:
             hierarchy = netlist_json.build_module_hierarchy()
+            if rtl_selection is not None:
+                mapper = SourceToNetlistMapper(netlist_json, source_base_dir=netlist_path.parent)
+                root_signal = mapper.resolve(rtl_selection)
+                print(f"Schematic root: {root_signal.id}")
+                self.navigate_signal(netlist_json, root_signal, bit_range, direction)
+                return
+
+            module, signal_name = settings.select["module"], settings.select["signal"]
             instances = ([module] if module in hierarchy.instances else
                          hierarchy.instances_by_rtl_module_name.get(module, []))
             matches = []
@@ -143,10 +185,14 @@ class TraceApplication:
                     print("Invalid selection")
 
             root_signal = netlist_json.search_signal(selected_instance, signal_name)
-            selection = (TraceSelection(root_signal.id) if bit_range is None else
-                         TraceSelection.for_range(root_signal, *bit_range))
-            graph = netlist_json.start_trace(selection, direction)
-            navigate(netlist_json, graph, direction)
+            self.navigate_signal(netlist_json, root_signal, bit_range, direction)
+
+    @staticmethod
+    def navigate_signal(parser, root_signal, bit_range, direction):
+        selection = (TraceSelection(root_signal.id) if bit_range is None else
+                     TraceSelection.for_range(root_signal, *bit_range))
+        graph = parser.start_trace(selection, direction)
+        navigate(parser, graph, direction)
 
 
 def main(config:AppConfig):

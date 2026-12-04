@@ -2,6 +2,13 @@
 
 This package and `main.py` provide structural signal tracing from Yosys netlists.
 
+To start from an RTL file/line/column, set top-level `rtl_to_schematic: true`
+or pass `--rtl-to-schematic`. The application resolves the original signal using
+`rtl_trace`, maps it through `cross_probe/source_to_netlist.py`, and opens this
+package's existing navigator at that signal. `rtl_trace.direction` selects the
+initial direction. Standalone module/signal selection is unchanged when the
+flag is false. See [config details](../data/README.md).
+
 On Windows, `generate_netlist.py` obtains the tool environment by calling the
 installed OSS CAD Suite's `environment.bat` through `tool_environment.py`.
 The captured environment is cached per suite per Python process and shared with

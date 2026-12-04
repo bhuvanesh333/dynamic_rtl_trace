@@ -67,6 +67,7 @@ class AppConfig:
     tools: ToolConfig = field(default_factory=ToolConfig)
     rtl_trace: RtlTraceConfig = field(default_factory=RtlTraceConfig)
     schematic: SchematicConfig = field(default_factory=SchematicConfig)
+    rtl_to_schematic: bool = False
 
     @classmethod
     def from_file(cls, path):
@@ -76,14 +77,15 @@ class AppConfig:
             raise ValueError("Config must be a JSON object")
         if "arguments" in document:
             return cls.from_test_arguments(document["arguments"])
-        unknown = document.keys() - {"design", "tools", "rtl_trace", "schematic"}
+        unknown = document.keys() - {"design", "tools", "rtl_trace", "schematic", "rtl_to_schematic"}
         if unknown:
-            raise ValueError("Use the grouped config format: design, tools, rtl_trace, schematic; see data/README.md")
+            raise ValueError("Use design, tools, rtl_trace, schematic and optional rtl_to_schematic; see data/README.md")
         return cls(
             DesignConfig(**section(document, "design", {"workspace", "output_dir", "top"})),
             ToolConfig(**section(document, "tools", {"yosys", "slang"})),
             RtlTraceConfig(**section(document, "rtl_trace", {"enabled", "rerun", "direction", "select", "ast_file"})),
             SchematicConfig(**section(document, "schematic", {"enabled", "rerun", "direction", "select"})),
+            rtl_to_schematic=document.get("rtl_to_schematic", False),
         )
 
     @classmethod
@@ -107,6 +109,7 @@ class AppConfig:
             "slang_executable": (self.tools, "slang"), "ast": (self.rtl_trace, "enabled"),
             "rerun_ast": (self.rtl_trace, "rerun"), "ast_file": (self.rtl_trace, "ast_file"),
             "schematic": (self.schematic, "enabled"), "rerun_schematic": (self.schematic, "rerun"),
+            "rtl_to_schematic": (self, "rtl_to_schematic"),
         }
         for name, (owner, field_name) in bindings.items():
             value = getattr(args, name)
@@ -134,6 +137,8 @@ class AppConfig:
         return self
 
     def validate(self):
+        if type(self.rtl_to_schematic) is not bool:
+            raise ValueError("rtl_to_schematic must be true or false")
         for workflow in (self.rtl_trace, self.schematic):
             for name in ("enabled", "rerun"):
                 if type(getattr(workflow, name)) is not bool:
@@ -151,12 +156,13 @@ class AppConfig:
         validate_top(self.design.top)
         if self.design.output_dir is None and self.design.workspace is not None:
             self.design.output_dir = self.design.workspace.parent / "yosys_file"
-        needs_workspace = self.schematic.enabled or (self.rtl_trace.enabled and self.rtl_trace.rerun)
+        needs_workspace = (self.rtl_to_schematic or self.schematic.enabled
+                           or (self.rtl_trace.enabled and self.rtl_trace.rerun))
         if needs_workspace and self.design.workspace is None:
             raise ValueError("design.workspace is required for schematic or AST generation")
-        if self.rtl_trace.enabled:
+        if self.rtl_trace.enabled or self.rtl_to_schematic:
             self.validate_rtl()
-        if self.schematic.enabled:
+        if self.schematic.enabled or self.rtl_to_schematic:
             self.validate_schematic()
         return self
 
@@ -180,7 +186,7 @@ class AppConfig:
     def validate_schematic(self):
         select = section({"select": self.schematic.select}, "select", {"module", "signal", "bits"})
         for key in ("module", "signal"):
-            if not isinstance(select.get(key), str) or not select[key].strip():
+            if not self.rtl_to_schematic and (not isinstance(select.get(key), str) or not select[key].strip()):
                 raise ValueError(f"schematic.select.{key} is required")
         bits = select.get("bits")
         if bits is None or str(bits).lower() == "none":

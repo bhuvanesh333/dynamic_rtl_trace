@@ -1,11 +1,11 @@
 """SQLite layout for derived RTL records; raw JSON stays in the nodes table.
 
-Version 8 removes unused instance body/scope and block scope columns. Older
-semantic caches rebuild automatically; the raw nodes table is unchanged.
+Version 9 distinguishes RHS element/range selectors from data references.
+Older semantic caches rebuild automatically; the raw nodes table is unchanged.
 """
 import json
 
-SEMANTIC_VERSION = 8
+SEMANTIC_VERSION = 9
 
 
 TABLE_SCHEMAS = {

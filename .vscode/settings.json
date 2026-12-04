@@ -1,5 +1,6 @@
 {
     "python.analysis.extraPaths": [
         "./schematic_trace_engine/src"
-    ]
+    ],
+    "livePreview.defaultPreviewPath": "/testing_env/rtl_trace/reports/RT001/TEST_PLAN.html"
 }

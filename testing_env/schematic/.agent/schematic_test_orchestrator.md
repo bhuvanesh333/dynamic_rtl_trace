@@ -268,11 +268,30 @@ For each forward/backward case:
 - Verify the displayed connections against RTL and raw netlist evidence, including
   any branches already present in that displayed trace.
 - An expected empty trace is valid; explain it from the design.
-- Inspect one meaningful connection or hierarchy/register boundary only if needed
-  to explain the selected signal. Do not walk every reachable endpoint, explore
-  the whole hierarchy or repeatedly test back/root/revisits.
-- Use only checkpoints that verify distinct behavior, and end the session once
-  with `q`. A simple trace can use one checkpoint with `inputs: ["cells", "q"]`.
+- When the root trace has connections, select a real displayed connection number
+  and capture the next trace at its actual mapped endpoint. A root-only
+  `inputs: ["cells", "q"]` case does not verify next traversal and cannot satisfy
+  this navigation requirement. Prefer a meaningful data or hierarchy/register
+  dependency over a literal endpoint when one is available.
+- If that endpoint has another meaningful connection to a different signal,
+  follow one more real connection and capture its next trace. Two forward
+  selections are sufficient for this focused navigation check; do not walk every
+  reachable endpoint or explore the whole hierarchy. Do not invent a connection
+  number, force a second hop through a cycle or fabricate a path at a dead end.
+- Put each selected connection number in its own checkpoint's `inputs`. Assert
+  the actual mapped signal, bits, mode and direction after each selection, rather
+  than keeping the original root signal as every checkpoint's expected state.
+- Return with `b` once per selected connection, checking the restored selection
+  after each return. Then use separate `r`, `cells` and final `q` checkpoints to
+  verify the original root, its cached current trace and clean exit. Each
+  checkpoint must contain only its current trace, without earlier path prefixes.
+- When the root has no connections, a single checkpoint with
+  `inputs: ["cells", "q"]` is valid. Explain the empty trace from RTL/raw netlist
+  evidence, and state that next traversal is unavailable for this selection.
+- Preserve valid existing root-only cases and their baselines. If they lack the
+  required next traversal, add a small navigation case under a free case ID and
+  link it to the original selected signal/direction. Reused root-only results must
+  not be presented as evidence that numeric next traversal was executed.
 
 For the single representative `transitions` case:
 
@@ -356,6 +375,19 @@ only its current displayed trace; never join an earlier navigation route into it
 
 ## Execution and approval
 
+### Shared-wire aliases
+
+Before recording or approving, compare alias names with `netnames[].bits` in
+the raw netlist. Names sharing wire IDs describe the same electrical wire;
+`[alias]` is not a cell. Reject any displayed path containing an alias-only
+cycle, for example `start -> [alias] -> $procmux$12_CMP -> [alias] -> start`.
+Such a route is not hardware feedback and must not become a numbered choice
+or an approved expectation. Keep legitimate aliases to distinct named endpoints
+and feedback passing through real cells. Check both signal and bit modes.
+The harness must enforce this independently of baseline comparison, including
+during recording and approval. After removing an invalid route, recheck numeric
+navigation commands against the corrected display before reviewing a candidate.
+
 1. Read `README.md`, `scripts/case_catalog.py`, `scripts/suite_policy.py` and
    `scripts/run_graph_tests.py` for harness behavior, using this document's focused
    scope when their examples describe broader testing.
@@ -366,8 +398,10 @@ only its current displayed trace; never join an earlier navigation route into it
    stale; use `arguments.yosys: false` when reusing it.
 4. Walk each proposed session with `main.py --config CASE`. Verify real connection
    numbers and the selected signal/bit indices from RTL and raw netlist evidence.
-5. Author only missing focused cases or necessary fixes. Keep commands short and
-   finish each session with one final `q`.
+5. Author only missing focused cases or necessary fixes. For each nonempty regular
+   trace, verify that the selected case actually sends a connection number and
+   captures the resulting endpoint trace; root-only inspection is insufficient.
+   Keep commands short and finish each session with one final `q`.
 6. For a new or changed case, record one case, independently review its candidate,
    approve that unchanged reviewed candidate, then run a normal comparison:
 
@@ -396,14 +430,78 @@ Report only the selected important signals and the requested behaviors:
 - Links to the selected cases, baselines, actual captures, console logs and HTML
   reports. Explain any real failure with expected/actual paths and source evidence.
 
-For every executed checkpoint, show its complete readable paths and a numbered
-source -> ordered intermediate cells -> target breakdown from `graph.paths[]`.
-Use `graph.current.signal` and actual bits as source in both directions; preserve
-cell traversal order, types, bit pairs and parallel paths. Do not invent cells
-for aliases. Keep approved expected paths separate from captured actual paths.
-For an empty trace, show its source and `No connections`; for an unexecuted
-checkpoint, show `NOT_RUN`. If the standard report lacks these fields, report that
-limitation and provide supplemental evidence without changing the harness.
+### Required checkpoint table
+
+For each selected case, present one readable Markdown table with exactly these
+columns, in this order:
+
+| Checkpoint | Coverage | Inputs | Description | State assertions | Complete readable path | Final comparison |
+| --- | --- | --- | --- | --- | --- | --- |
+
+Use one row per planned checkpoint, in execution order. Include every checkpoint
+of the selected case, including back, root, revisit and exit checkpoints when
+they exist. Apply the next-traversal coverage rules above; the table layout alone
+does not establish that traversal was executed. Preserve checkpoint and coverage
+IDs; the example below does not change the workspace mappings or case identities.
+
+- **Checkpoint:** the actual checkpoint ID, such as `CP01`.
+- **Coverage:** the checkpoint's actual coverage reference, such as
+  `TC001-structural_signal_forward-a-regular-01`. Preserve multiple references if
+  present. If none is assigned, write `Not specified`; do not invent an ID.
+- **Inputs:** the exact command or ordered commands consumed at this checkpoint,
+  such as `cells`, `1`, `b`, `r` or `q`. For multiple commands, use a JSON array
+  such as `["cells", "q"]`.
+- **Description:** a short explanation of the behavior being checked.
+- **State assertions:** the checkpoint's JSON assertions, including `current`
+  (`signal`, `mode`, `bits`, `direction`) and asserted `cells` views where present.
+  Preserve actual signal names, bit indices and cell IDs. Do not invent assertions
+  absent from the case. For transition cases, show the intended state at that
+  checkpoint. These are expectations; they do not imply comparison success.
+- **Complete readable path:** every captured path from `graph.paths[]`, numbered
+  from `1.` within the row, in the form
+  `source -> [cell ID] -> intermediate signal -> [cell ID] -> target`. Start at
+  `graph.current.signal` and its actual bits in both directions. Preserve ordered
+  intermediate cells, cell types, bit pairs and parallel paths from the capture;
+  add type/bit mapping annotations when present. Do not invent cells for aliases
+  or retain a previous checkpoint's navigation prefix. Separate parallel paths
+  with `<br>` so each numbered path renders on its own line inside the cell.
+- **Final comparison:** the checkpoint result supported by the normal comparison:
+  `PASS`, `FAIL`, `REUSED`, `BLOCKED` or `NOT_RUN`. Use the fresh `PASS` requirements
+  above; never copy the example's results into an unverified report. Include a
+  brief cause or evidence link for a failure or blocked result.
+
+Keep each table row on one physical Markdown line. Use inline code for JSON,
+commands, IDs and paths. Escape literal `|` characters in cell content as `\|`.
+Use `<br>` for line breaks inside a cell, with no blank spacer tables, empty rows
+or HTML-space placeholders between rows.
+
+The readable paths in the table are captured actual paths. Keep approved expected
+paths separate; for a mismatch, show the expected and actual paths in a clearly
+labelled comparison immediately below the table. For an executed empty trace,
+write `source -> No connections`. For an unexecuted checkpoint, write `NOT_RUN`
+in the path and result columns; do not present an expected path as observed data.
+An exit checkpoint may show the last displayed trace only when its capture retains
+that trace; otherwise state `No trace captured` without fabricating a path.
+If the standard report lacks these fields, report that limitation and provide
+this supplemental table from the case and captured artifacts without changing
+the harness.
+
+### Example checkpoint table
+
+This illustrates the requested layout for an existing DFF navigation case. Its
+eight checkpoints are illustrative, not a minimum checkpoint count. Generate
+real rows from the selected case and its verified results.
+
+| Checkpoint | Coverage | Inputs | Description | State assertions | Complete readable path | Final comparison |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP01 | TC001-structural_signal_forward-a-regular-01 | `cells` | Whole-signal or selected-lane trace at the original primary pin; inspect structural cells. | `{"current":{"signal":"top_module_dff.a","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.a -> [top_module_dff:cell:u_dff] -> top_module_dff.u_dff.a` | PASS |
+| CP02 | TC001-structural_signal_forward-a-regular-02 | `1` | Follow original connection 1; new trace starts at its actual mapped endpoint. | `{"current":{"signal":"top_module_dff.u_dff.a","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff.u_dff:cell:$driver$q":"structural","top_module_dff.u_dff:cell:$procmux$1":"structural","top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.u_dff.a -> [top_module_dff.u_dff:cell:$procmux$1] -> top_module_dff.u_dff.$procmux$1_Y -> [top_module_dff.u_dff:cell:$driver$q] -> top_module_dff.u_dff.q` | PASS |
+| CP03 | TC001-structural_signal_forward-a-regular-03 | `1` | Continue through a real hierarchy/register dependency. | `{"current":{"signal":"top_module_dff.u_dff.q","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff.u_dff:cell:$driver$q":"structural","top_module_dff.u_dff:cell:$procmux$1":"structural","top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.u_dff.q -> [top_module_dff:cell:u_dff] -> top_module_dff.out`<br>2. `top_module_dff.u_dff.q -> [top_module_dff.u_dff:cell:$procmux$1] -> top_module_dff.u_dff.$procmux$1_Y -> [top_module_dff.u_dff:cell:$driver$q] -> top_module_dff.u_dff.q` | PASS |
+| CP04 | TC001-structural_signal_forward-a-regular-04 | `b` | Return from the hierarchy/register dependency. | `{"current":{"signal":"top_module_dff.u_dff.a","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff.u_dff:cell:$driver$q":"structural","top_module_dff.u_dff:cell:$procmux$1":"structural","top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.u_dff.a -> [top_module_dff.u_dff:cell:$procmux$1] -> top_module_dff.u_dff.$procmux$1_Y -> [top_module_dff.u_dff:cell:$driver$q] -> top_module_dff.u_dff.q` | PASS |
+| CP05 | TC001-structural_signal_forward-a-regular-05 | `b` | Return to the previous selection, preserving mapped bits and direction. | `{"current":{"signal":"top_module_dff.a","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff.u_dff:cell:$driver$q":"structural","top_module_dff.u_dff:cell:$procmux$1":"structural","top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.a -> [top_module_dff:cell:u_dff] -> top_module_dff.u_dff.a` | PASS |
+| CP06 | TC001-structural_signal_forward-a-regular-06 | `r` | Return to the original primary pin and its original full-signal or bit selection. | `{"current":{"signal":"top_module_dff.a","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff.u_dff:cell:$driver$q":"structural","top_module_dff.u_dff:cell:$procmux$1":"structural","top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.a -> [top_module_dff:cell:u_dff] -> top_module_dff.u_dff.a` | PASS |
+| CP07 | TC001-structural_signal_forward-a-regular-07 | `cells` | Revisit the root trace and cached paths without retaining prior path prefixes. | `{"current":{"signal":"top_module_dff.a","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff.u_dff:cell:$driver$q":"structural","top_module_dff.u_dff:cell:$procmux$1":"structural","top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.a -> [top_module_dff:cell:u_dff] -> top_module_dff.u_dff.a` | PASS |
+| CP08 | TC001-structural_signal_forward-a-regular-08 | `q` | Exit once after the final reviewed trace. | `{"current":{"signal":"top_module_dff.a","mode":"signal","bits":[],"direction":"forward"},"cells":{"top_module_dff.u_dff:cell:$driver$q":"structural","top_module_dff.u_dff:cell:$procmux$1":"structural","top_module_dff:cell:u_dff":"structural"}}` | 1. `top_module_dff.a -> [top_module_dff:cell:u_dff] -> top_module_dff.u_dff.a` | PASS |
 
 Do not claim all-port, all-bit, all-scenario or exhaustive regression coverage.
 Signals and scenarios deliberately excluded by this focused scope are not test

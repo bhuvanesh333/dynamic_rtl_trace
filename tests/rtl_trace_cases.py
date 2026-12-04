@@ -70,3 +70,28 @@ def expressions_case():
                [(10, 'a'), (20, 'b'), (30, 'select'), (40, 'q'), (50, 'r')]]
     members.append(dict(kind='ProceduralBlock', body=dict(kind='Block', body=statements)))
     return document([instance('top', body(1, 'top', members))])
+
+
+def selection_case(kind='ElementSelect', data_index=False):
+    def at(address, name, column):
+        return {**reference(address, name), 'source_column_start': column,
+                'source_column_end': column + len(name)}
+
+    bus = at(10, 'bus', 27)
+    index = at(20, 'bit_index', 31)
+    expression = dict(kind=kind, value=bus)
+    if kind == 'ElementSelect':
+        expression['selector'] = index
+    else:
+        expression.update(selectionKind='IndexedUp', left=index,
+                          right=dict(kind='IntegerLiteral', value='4'))
+    if data_index:
+        expression = dict(kind='BinaryOp', op='Add',
+                          left=at(20, 'bit_index', 45), right=expression)
+    write = assignment(at(30, 'selected_bit', 5), expression,
+                       source_file_start='example.sv', source_line_start=4,
+                       source_column_start=5, source_line_end=4, source_column_end=60)
+    members = [declaration('bus', 10), declaration('bit_index', 20),
+               declaration('selected_bit', 30),
+               dict(kind='ContinuousAssign', assignment=write)]
+    return document([instance('top', body(1, 'top', members))])

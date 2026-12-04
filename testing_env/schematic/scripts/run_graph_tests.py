@@ -16,7 +16,7 @@ import threading
 import time
 
 from case_catalog import case_files, case_id, case_key, select_cases
-from suite_policy import SUITES, validate_metadata, validate_cell_views, validate_suite_prompt, validate_checkpoint
+from suite_policy import SUITES, validate_metadata, validate_cell_views, validate_suite_prompt, validate_checkpoint, validate_alias_paths
 from capture_cli import SNAPSHOT_MARKER
 from trace_snapshot import SNAPSHOT_FORMAT_VERSION, path_text, require_trace_format, trace_snapshot, validate_navigation
 
@@ -80,6 +80,7 @@ def approve_case(file):
     for item in candidate['graphs']:
         graph = item['graph']
         require_trace_format(graph)
+        validate_alias_paths(graph)
         if 'cell_views' in item:
             validate_checkpoint(case, case['steps'][item['step'] - 1], graph, item['cell_views'])
         elif case.get('suite') or any(key in owner for owner in (case, case['steps'][item['step'] - 1])

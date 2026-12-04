@@ -67,6 +67,14 @@ class DependencyIndexer:
                     stack.append(ReferenceFrame(iter([current.get("left")]), frame.role))
                     stack.append(ReferenceFrame(iter([current.get("conditions", [])]), "control"))
                     continue
+                if kind in ("ElementSelect", "RangeSelect"):
+                    # The selected value supplies data (or the surrounding
+                    # guard role); its indices choose which part is used.
+                    selectors = ([current.get("selector")] if kind == "ElementSelect"
+                                 else [current.get("left"), current.get("right")])
+                    stack.append(ReferenceFrame(iter(selectors), "selection"))
+                    stack.append(ReferenceFrame(iter([current.get("value")]), frame.role))
+                    continue
                 if kind in ("Call", "Assignment", "Invalid"):
                     self.index.issue(instance, current, f"Expression semantics incomplete: {kind}")
 

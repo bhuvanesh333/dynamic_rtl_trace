@@ -1,9 +1,12 @@
 # Dynamic RTL trace
 
-Two independent workflows share the design inputs:
+Two workflows share the design inputs:
 
 - **RTL tracing:** Slang AST export, disk-backed indexing, and source/dependency reports.
 - **Schematic:** Yosys netlist generation and interactive signal navigation.
+
+Set `rtl_to_schematic: true` to connect them: select an RTL file/line/column and
+open the schematic navigator at that original signal.
 
 ## Start
 
@@ -42,10 +45,11 @@ Verify activation handling with:
 
 ## Simple config structure
 
-`data/input.json` has four sections:
+`data/input.json` has four sections and a top-level routing flag:
 
 ```json
 {
+    "rtl_to_schematic": false,
     "design": {
         "workspace": "Design/test_designs/sequential/DFF/rtl",
         "output_dir": "Design/test_designs/sequential/DFF/yosys_file"
@@ -89,7 +93,46 @@ other. The same module can be selected differently in each workflow.
 
 `enabled` runs that workflow. `rerun` regenerates its JSON; false reuses an existing
 file. A disabled workflow never regenerates, even if its rerun setting is true.
-Missing JSON produces an error instead of silently regenerating.
+Missing JSON produces an error instead of silently regenerating. With
+`rtl_to_schematic: true`, both backends are used regardless of `enabled`;
+their `rerun` settings still control generation.
+
+## Open the schematic from an RTL source location
+
+Set the top-level `rtl_to_schematic` flag to `true` in `data/input.json`, then run:
+
+```sh
+python main.py --config data/input.json
+```
+
+Or override it on the command line:
+
+```sh
+python main.py --config data/input.json --rtl-to-schematic
+python main.py --config data/input.json --no-rtl-to-schematic --ast --no-schematic
+```
+
+The source selector stays in `rtl_trace.select`; `rtl_trace.direction` chooses
+forward/backward navigation. The selected signal becomes the schematic root;
+driver/load traversal continues in the existing CLI. Multiple matching RTL
+instances/scopes require a numbered choice. Standalone schematic name selection
+remains available when the flag is false.
+
+```text
+RTL file + line + column
+    -> RtlSignalQuery.source_matches()
+    -> RtlSourceSelection (original signal, module, declaration file)
+    -> SourceToNetlistMapper.resolve()
+    -> matching netlist Signal
+    -> TraceSelection -> start_trace() -> navigate()
+```
+
+Mapping code lives in `cross_probe/source_to_netlist.py`. It uses the instance
+path, relative signal scope/name, preserved `hdlname` metadata and declaration
+locations where available. It does not equate Slang addresses with Yosys wire IDs.
+Missing/ambiguous mappings are reported explicitly. Generate both exports from
+the same RTL revision and settings; use `--rerun-ast --rerun-schematic` after
+changing source or elaboration settings. See [config details](data/README.md).
 
 ## Top selection
 
@@ -124,7 +167,8 @@ python main.py --config data/input.json --ast --schematic --rerun-ast --rerun-sc
 
 CLI flags override config. `--module` and `--direction` apply to both workflows
 when both are enabled. `--signal-name` affects only schematic selection.
-Source-location flags affect only RTL tracing. `--bit-range` affects only the schematic.
+Source-location flags select RTL signals and, in source-to-schematic mode, the
+schematic root. `--bit-range` affects only the schematic.
 
 Use `--output-dir PATH` for the shared output override. The old `--yosys-output`
 flag and positional `yosys=true` / `yosys=false` controls have been removed.
